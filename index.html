@@ -589,7 +589,7 @@ function renderSheet(){
   }else if(kind==='export'){
     const ready=exportFile;
     sheet.innerHTML=`${head('Export photos')}
-    ${ready?`<p class="big"><b>${esc(ready.name)}</b><br>${arg.count} photo${arg.count==1?'':'s'} ·${mb(ready.size)}</p>
+    ${ready?`<p class="big"><b>${esc(ready.name)}</b><br>${arg.count} photo${arg.count==1?'':'s'} · ${mb(ready.size)}</p>
       <div class="acts"><button class="btn go" data-act="share">Share or save zip</button></div>
       <p class="note">Pick AirDrop to send it to a Mac, <b>Save to Files</b> (OneDrive or Google Drive folders work there), or Mail. On your PC, unzip it into the order folder.</p>`
     :`<p class="big">Packing ${arg.n||0} of ${arg.count} photos…</p>`}`;
