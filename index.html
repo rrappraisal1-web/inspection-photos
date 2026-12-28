@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inspection Photos</title>
+<meta name="description" content="Photo checklist for property inspections. Works offline; photos stay on this device until you export them.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Inspection Photos">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#141210">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#23201d);--ink:light-dark(#141210,#eeeae4);--mute:light-dark(#625c54,#a8a198);--line:light-dark(#d2ccc3,#3a3631);--acc:#c8371e;--acc2:light-dark(#a82c16,#e2553b);--ok:light-dark(#1d6b39,#5cc483);--shade:light-dark(#f3f1ed,#2c2925)}
+*{box-sizing:border-box;min-width:0}
+html{background:#141210}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;overflow-x:clip;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left);-webkit-tap-highlight-color:transparent;min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+h1,h2,h3{margin:0;line-height:1.08}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header.top{background:#141210;color:#f3efe9;position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top)}
+header.top .wrap{display:flex;align-items:center;gap:12px;min-height:60px}
+header.top h1{font-size:20px;font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sync{font-size:14px;color:#c9c2b8;white-space:nowrap}
+.back{background:none;border:0;color:#f3efe9;min-height:44px;padding:0 10px 0 0;display:flex;align-items:center;gap:6px;font-size:17px}
+.btn{min-height:48px;padding:0 20px;border-radius:10px;border:0;background:var(--acc);color:#fff;font-weight:700;font-size:17px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:active{background:var(--acc2)}
+.btn.ghost{background:var(--panel);color:var(--ink);border:1.5px solid var(--line)}
+.btn.dark{background:#141210;color:#fff}
+.btn.go{background:var(--ok);color:#fff}
+.btn.small{min-height:44px;padding:0 14px;font-size:15px}
+.btn[disabled]{opacity:.5}
+input[type=text],select{min-height:50px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);padding:0 14px;font-size:17px;width:100%}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+/* home */
+.hero{background:var(--acc);color:#fff;padding:34px 0 30px}
+.hero h2{font-size:clamp(32px,5vw,48px);font-weight:700;max-width:16ch}
+.hero p{margin:10px 0 22px;max-width:60ch;color:#ffe3dc}
+.newf{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:12px;align-items:end;background:rgba(0,0,0,.16);padding:16px;border-radius:14px}
+.newf label.f{color:#ffe3dc}
+.newf input{background:#fff;color:#141210;border-color:transparent}
+@media(max-width:700px){.newf{grid-template-columns:minmax(0,1fr)}}
+.list{display:grid;gap:12px;padding-top:26px;padding-bottom:30px}
+.list h3{font-size:15px;color:var(--mute);font-weight:500;margin-bottom:2px}
+.card{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;text-align:left;width:100%}
+.card .t{flex:1}
+.card .a{font-size:19px;font-weight:700;display:block}
+.card .m{font-size:14px;color:var(--mute)}
+.card .ex{font-size:13px;font-weight:700;color:var(--ok)}
+.empty{color:var(--mute);padding:20px 0}
+.store{color:var(--mute);font-size:14px;padding-bottom:60px}
+.warn{background:light-dark(#fff3cd,#3a3216);border:1px solid light-dark(#e7d38a,#6b5a20);border-radius:12px;padding:12px 16px;font-size:15px;margin-top:20px}
+/* inspection */
+.prog{background:var(--panel);border-bottom:1px solid var(--line);padding:16px 0}
+.prog .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px}
+.prog .num{font-size:32px;font-weight:700;line-height:1}
+.prog .num small{font-size:16px;color:var(--mute);font-weight:500}
+.bar{flex:1 1 220px;height:12px;background:var(--shade);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.tools{display:flex;flex-wrap:wrap;gap:10px}
+section.sec{padding-top:22px;padding-bottom:4px}
+section.sec h2{font-size:22px;font-weight:700;margin-bottom:12px;display:flex;align-items:baseline;gap:10px}
+section.sec h2 span{font-size:15px;color:var(--mute);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+.tile{position:relative;aspect-ratio:4/3;border-radius:12px;border:2px dashed var(--line);background:var(--panel);overflow:hidden;padding:0;text-align:left;display:flex;flex-direction:column;justify-content:flex-end}
+.tile .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile .ic{position:absolute;inset:0 0 38px;display:grid;place-items:center;color:var(--mute)}
+.tile .lb{position:relative;padding:8px 10px;font-size:15px;font-weight:500;line-height:1.2;background:var(--panel)}
+.tile.has{border:2px solid var(--ok)}
+.tile.has .lb{background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff;padding-top:26px}
+.tile .bd{position:absolute;top:8px;right:8px;background:var(--ok);color:#fff;border-radius:20px;font-size:13px;font-weight:700;padding:2px 9px}
+.tile.na{opacity:.45;border-style:solid}
+.tile.na .lb{text-decoration:line-through}
+.tile.add{border-style:solid;border-color:var(--ink);background:transparent;justify-content:center;align-items:center;text-align:center;font-weight:700;font-size:15px}
+.cnts{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));align-items:center;gap:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.cnts .ch{font-size:14px;color:var(--mute);text-align:center}
+.cnts>b{padding-right:6px}
+.cnts .cdiv{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px;margin-top:4px;font-size:14px;color:var(--mute)}
+.stp{display:flex;align-items:center;justify-content:center;gap:6px}
+.stp .sl{display:none;color:var(--mute);font-size:15px;flex:1}
+@media(max-width:700px){.cnts{grid-template-columns:minmax(0,1fr)}.cnts .ch,.cnts>span:first-child{display:none}.cnts>b{margin-top:8px}.stp{justify-content:flex-start}.stp .sl{display:block}}
+.stp button{width:44px;height:44px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);font-size:22px;font-weight:700;line-height:1}
+.stp button[disabled]{opacity:.35}
+.stp output{min-width:22px;text-align:center;font-size:20px;font-weight:700}
+.foot{padding-top:30px;padding-bottom:80px;color:var(--mute);font-size:14px}
+/* sheet */
+.ov{position:fixed;inset:0;background:rgba(10,8,6,.6);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.ov[hidden]{display:none}
+.sheet{background:var(--bg);width:min(900px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 20px calc(22px + env(safe-area-inset-bottom))}
+@media(min-width:760px){.ov{align-items:center}.sheet{border-radius:18px}}
+.sheet .hd{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.sheet .hd h2{flex:1;font-size:24px}
+.x{width:44px;height:44px;border-radius:22px;border:0;background:var(--panel);font-size:24px;line-height:1}
+.shots{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin-bottom:14px}
+.shot{flex:0 0 100%;scroll-snap-align:center;position:relative}
+.shot img{width:100%;max-height:56vh;object-fit:contain;background:#000;border-radius:12px;display:block}
+.shot .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;font-size:14px;color:var(--mute)}
+.shot .row span{flex:1}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.form2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:14px}
+.del{background:none;border:1.5px solid var(--acc);color:var(--acc);border-radius:10px;min-height:44px;padding:0 14px;font-weight:700}
+.del.sure{background:var(--acc);color:#fff}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#141210;color:#fff;padding:12px 18px;border-radius:12px;z-index:30;font-size:15px;max-width:90vw}
+.toast[hidden]{display:none}
+.note{font-size:14px;color:var(--mute);margin:12px 0 0}
+.big{font-size:18px;margin:0 0 14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap" id="hdr"><h1>Inspection Photos</h1></div></header>
+<main id="app"><p class="wrap empty">Loading…</p></main>
+
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="lib" accept="image/*" multiple hidden>
+
+<div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const app=$('#app'),hdr=$('#hdr'),ov=$('#ov'),sheet=$('#sheet');
+
+/* ---------- checklist definitions ---------- */
+const SECTIONS=['Exterior','Site','Interior','Detectors & safety','Vehicle storage','Amenities','Comparables','Other'];
+const DEFAULT=[
+ ['Exterior',['Dwelling Front','Dwelling Rear','Side View - Left','Side View - Right']],
+ ['Site',['Property Access (Street Scene)','Street Scene - Opposite']],
+ ['Interior',['Level 1 - Living Room','Level 1 - Kitchen','Level 1 - Dining Room','Level 1 - Family Room','Level 1 - Bedroom','Level 1 - Bath - Full']],
+ ['Detectors & safety',['Level 1 - Smoke Detector','Level 1 - CO Detector','Level 1 - Combo Smoke and CO Detector','Level 1 - Water Heater Strapping','Level 1 - Attic']],
+ ['Vehicle storage',['Level 1 - Garage','Level 1 - Driveway']],
+ ['Amenities',['Level 1 - Fence','Level 1 - Patio','Level 1 - Porch','Level 1 - Indoor Fireplace','Level 1 - Pool']],
+ ['Comparables',['Comparable #1','Comparable #2','Comparable #3','Comparable #4','Comparable #5','Comparable #6']],
+ ['Other',['Additional Interior','Additional Exhibit']]
+];
+const ROOMLAB={bed:'Bedroom',bath:'Bath - Full',half:'Bath - Half',den:'Den',office:'Office',laundry:'Laundry',bonus:'Bonus Room',kitchen:'Kitchen',family:'Family Room',living:'Living Room',dining:'Dining Room',smoke:'Smoke Detector',co:'CO Detector',combo:'Combo Smoke and CO Detector',wh:'Water Heater Strapping',attic:'Attic',garage:'Garage',drive:'Driveway',fire:'Indoor Fireplace',patio:'Patio',porch:'Porch',fence:'Fence',pool:'Pool',balcony:'Balcony',deck:'Deck',shed:'Shed',gazebo:'Gazebo'};
+const SEC_OF={smoke:'Detectors & safety',co:'Detectors & safety',combo:'Detectors & safety',wh:'Detectors & safety',attic:'Detectors & safety',garage:'Vehicle storage',drive:'Vehicle storage',fire:'Amenities',patio:'Amenities',porch:'Amenities',fence:'Amenities',pool:'Amenities',balcony:'Amenities',deck:'Amenities',shed:'Amenities',gazebo:'Amenities'};
+const CNT_LEVELS=['Level 1','Level 2','Level 3','Basement'];   // also the order the rooms are kept in
+const labOf=(lv,k)=>`${lv} - ${ROOMLAB[k]}`;
+const lvRank=label=>CNT_LEVELS.findIndex(l=>label.startsWith(l+' - '));
+const COUNTS=[['living','Living rooms'],['kitchen','Kitchens'],['dining','Dining rooms'],['family','Family rooms'],['bed','Bedrooms'],['bath','Full baths'],['half','Half baths'],['den','Dens'],['office','Offices'],['laundry','Laundry'],['bonus','Bonus rooms'],['smoke','Smoke detectors'],['co','CO detectors'],['combo','Combo detectors'],['wh','Water heaters'],['attic','Attics'],['garage','Garages'],['drive','Driveways'],['fire','Fireplaces'],['patio','Patios'],['porch','Porches'],['fence','Fences'],['pool','Pools'],['balcony','Balconies'],['deck','Decks'],['shed','Sheds'],['gazebo','Gazebos']];
+const LEVELS=CNT_LEVELS;
+const ROOMS=['Bedroom','Bath - Full','Bath - Half','Bath - 3/4','Living Room','Kitchen','Dining Room','Family Room','Den','Office','Loft','Bonus Room','Laundry','Hallway','Other Room'];
+const ICON='<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>';
+
+/* ---------- state ---------- */
+const insps=new Map();      // id -> {id,address,order,created,slots,exported}
+let photos=new Map();       // current inspection: id -> {id,insp,slot,blob,w,h,taken,url}
+let view={name:'home'};
+try{const v=JSON.parse(sessionStorage.getItem('view')||'null');if(v)view=v}catch{}
+let target=null,sheetSlot=null,exportFile=null;
+
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3500)}
+
+/* ---------- on-device storage (IndexedDB) ---------- */
+let idb=null;
+function idbOpen(){return new Promise((ok,no)=>{const q=indexedDB.open('inspection-photos',1);
+  q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('insps',{keyPath:'id'});d.createObjectStore('photos',{keyPath:'id'}).createIndex('insp','insp')};
+  q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
+function tx(store,mode,fn){return new Promise((ok,no)=>{const t=idb.transaction(store,mode);const r=fn(t.objectStore(store));t.oncomplete=()=>ok(r?.result);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)})}
+const saveInsp=id=>{const d=insps.get(id);return d&&tx('insps','readwrite',s=>s.put(d)).catch(storeFail)};
+const loadPhotos=id=>tx('photos','readonly',s=>s.index('insp').getAll(id));
+function storeFail(e){toast(e?.name==='QuotaExceededError'?'The iPad is out of room for photos. Export and delete old inspections.':'Could not save. Try again.')}
+
+/* ---------- photos ---------- */
+async function shrink(file){
+  const u=URL.createObjectURL(file);
+  try{
+    const img=new Image();img.src=u;await img.decode();
+    let w=img.naturalWidth,h=img.naturalHeight;const k=Math.min(1,2400/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
+    const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
+    return {blob,w,h};
+  }finally{URL.revokeObjectURL(u)}
+}
+function slotPhotos(slotId){return [...photos.values()].filter(p=>p.slot===slotId).sort((a,b)=>a.taken-b.taken)}
+async function addFiles(files,t){
+  if(!t)return;
+  for(const f of files){
+    try{
+      const {blob,w,h}=await shrink(f);
+      const p={id:uid(),insp:t.insp,slot:t.slot,blob,w,h,taken:Date.now()};
+      await tx('photos','readwrite',s=>s.put(p));
+      if(view.id===t.insp)photos.set(p.id,{...p,url:URL.createObjectURL(blob)});
+      const d=insps.get(t.insp);if(d?.exported){d.exported=0;saveInsp(t.insp)}
+    }catch(e){e?.name==='QuotaExceededError'?storeFail(e):toast('Could not read that photo.')}
+  }
+  refresh();
+}
+function shoot(slotId,lib){target={insp:view.id,slot:slotId};const i=lib?$('#lib'):$('#cam');i.value='';i.click()}
+$('#cam').addEventListener('change',e=>addFiles([...e.target.files],target));
+$('#lib').addEventListener('change',e=>addFiles([...e.target.files],target));
+
+/* ---------- inspections ---------- */
+function defaultSlots(){const out=[];for(const [sec,labels] of DEFAULT)for(const l of labels)out.push({id:uid(),sec,label:l});return out}
+function newInspection(address,order){
+  const id=uid();insps.set(id,{id,address,order,created:Date.now(),slots:defaultSlots(),exported:0});
+  saveInsp(id);go({name:'insp',id});
+}
+function addSlot(sec,label){
+  const d=insps.get(view.id);const s={id:uid(),sec,label};
+  const last=d.slots.map(x=>x.sec).lastIndexOf(sec);
+  d.slots.splice(last<0?d.slots.length:last+1,0,s);
+  saveInsp(view.id);return s;
+}
+
+/* ---------- navigation ---------- */
+async function go(v){
+  for(const p of photos.values())URL.revokeObjectURL(p.url);
+  photos=new Map();exportFile=null;view=v;
+  try{sessionStorage.setItem('view',JSON.stringify(v))}catch{}
+  closeSheet();
+  if(v.name==='insp'&&insps.has(v.id)){
+    for(const p of await loadPhotos(v.id))photos.set(p.id,{...p,url:URL.createObjectURL(p.blob)});
+  }
+  render();scrollTo(0,0);
+}
+
+/* ---------- render ---------- */
+function render(){
+  if(view.name==='insp'&&insps.has(view.id))return renderInsp();
+  view={name:'home'};renderHome();
+}
+function refresh(){render();if(sheetSlot)renderSheet()}
+const mb=b=>b>1e9?(b/1e9).toFixed(1)+' GB':b<1e6?Math.max(1,Math.round(b/1e3))+' KB':Math.round(b/1e6)+' MB';
+
+async function renderHome(){
+  hdr.innerHTML=`<h1>Inspection Photos</h1>`;
+  const list=[...insps.values()].sort((a,b)=>b.created-a.created);
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  app.innerHTML=`
+  <div class="hero"><div class="wrap">
+    <h2>Start a property inspection</h2>
+    <p>Each box in the checklist opens the camera. Photos stay on this iPad, even with no signal, until you export them as a labeled zip.</p>
+    <form class="newf" id="newf">
+      <label class="f">Subject address<input type="text" id="n-addr" autocomplete="off" placeholder="123 Main St, City" required></label>
+      <label class="f">Order #<input type="text" id="n-ord" autocomplete="off"></label>
+      <button class="btn dark" type="submit">Start</button>
+    </form>
+  </div></div>
+  <div class="wrap list">
+    <h3>${list.length?'Inspections':''}</h3>
+    ${list.length?list.map(d=>`<button class="card" data-open="${esc(d.id)}"><span class="t"><span class="a">${esc(d.address)}</span><span class="m">${d.order?'Order '+esc(d.order)+' · ':''}${new Date(d.created).toLocaleDateString()}</span>${d.exported?`<span class="ex"> · Exported ${new Date(d.exported).toLocaleDateString()}</span>`:''}</span><span aria-hidden="true">›</span></button>`).join(''):'<p class="empty">No inspections yet. Type the subject address above to start one.</p>'}
+    ${standalone?'':`<p class="warn">Add this app to your Home Screen: tap the Share button, then <b>Add to Home Screen</b>. It then opens full screen, and the iPad keeps your photos safe. Photos saved in a Safari tab can be cleared by the iPad after a week of not using it.</p>`}
+  </div>
+  <p class="wrap store" id="store"></p>`;
+  try{const e=await navigator.storage?.estimate?.();if(e&&$('#store'))$('#store').textContent=`Photos on this iPad use ${mb(e.usage||0)}. Export each inspection when you're done, then delete it to free space.`}catch{}
+}
+
+function counts(d){
+  let need=0,done=0;
+  for(const s of d.slots){if(s.na||s.sec==='Other')continue;need++;if(slotPhotos(s.id).length)done++}
+  return {need,done};
+}
+function renderInsp(){
+  const d=insps.get(view.id);
+  hdr.innerHTML=`<button class="back" id="home">‹ All</button><h1>${esc(d.address)}</h1><span class="sync">${photos.size} photo${photos.size==1?'':'s'}</span>`;
+  const {need,done}=counts(d);
+  const secs=SECTIONS.map(sec=>{
+    const ss=d.slots.filter(s=>s.sec===sec);
+    const add=sec==='Interior'?`<button class="tile add" data-act="room">+ Add room</button>`:
+              sec==='Comparables'?`<button class="tile add" data-act="comp">+ Add comp</button>`:
+              `<button class="tile add" data-act="custom" data-sec="${esc(sec)}">+ Add box</button>`;
+    const got=ss.filter(s=>!s.na&&slotPhotos(s.id).length).length,live=ss.filter(s=>!s.na).length;
+    // room and feature types down the side, levels across the top
+    const cnt=sec==='Interior'?`<div class="cnts"><span></span>${CNT_LEVELS.map(lv=>`<span class="ch">${lv}</span>`).join('')}${COUNTS.map(([k,lab],i)=>`${SEC_OF[k]&&SEC_OF[k]!==SEC_OF[COUNTS[i-1]?.[0]]?`<span class="cdiv">These boxes go in ${esc(SEC_OF[k])}</span>`:''}<b>${lab}</b>${CNT_LEVELS.map(lv=>{const n=d.slots.filter(s=>s.label===labOf(lv,k)).length;return `<span class="stp"><span class="sl">${lv}</span><button data-cnt="${k}" data-lv="${lv}" data-d="-1" aria-label="Fewer ${lv} ${lab.toLowerCase()}"${n?'':' disabled'}>−</button><output>${n}</output><button data-cnt="${k}" data-lv="${lv}" data-d="1" aria-label="More ${lv} ${lab.toLowerCase()}">+</button></span>`}).join('')}`).join('')}</div>`:'';
+    return `<section class="sec wrap"><h2>${esc(sec)} <span>${got} of ${live}</span></h2>${cnt}<div class="grid">${ss.map(tile).join('')}${add}</div></section>`;
+  }).join('');
+  app.innerHTML=`
+  <div class="prog"><div class="wrap">
+    <div class="num">${done}<small> of ${need} boxes</small></div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${need}" aria-valuenow="${done}"><i style="width:${need?Math.round(done/need*100):0}%"></i></div>
+    <div class="tools">
+      <button class="btn ghost small" data-act="extra">${ICON.replace(/40/g,'22')} Extra photo</button>
+      <button class="btn small" data-act="export">Export zip</button>
+      <button class="btn ghost small" data-act="info">Details</button>
+    </div>
+  </div></div>
+  ${secs}
+  <p class="wrap foot">Tap a box to take its photo. Tap it again to see it, add more, mark it N/A or rename it. Photos are shrunk to 2400 px and kept on this iPad until you export them.</p>`;
+}
+function tile(s){
+  const ps=slotPhotos(s.id),first=ps[0];
+  return `<button class="tile${ps.length?' has':''}${s.na?' na':''}" data-slot="${esc(s.id)}">
+    ${first?`<img class="ph" src="${first.url}" alt="" loading="lazy">`:`<span class="ic">${s.na?'N/A':ICON}</span>`}
+    ${ps.length?`<span class="bd">✓ ${ps.length>1?ps.length:''}</span>`:''}
+    <span class="lb">${esc(s.label)}</span></button>`;
+}
+
+/* ---------- sheet ---------- */
+function openSheet(kind,arg){sheetSlot={kind,arg};renderSheet();ov.hidden=false}
+function closeSheet(){sheetSlot=null;ov.hidden=true;sheet.innerHTML=''}
+const head=t=>`<div class="hd"><h2>${t}</h2><button class="x" data-act="close" aria-label="Close">×</button></div>`;
+function renderSheet(){
+  if(!sheetSlot)return;
+  const d=insps.get(view.id);if(!d)return closeSheet();
+  const {kind,arg}=sheetSlot;
+  if(kind==='slot'){
+    const s=d.slots.find(x=>x.id===arg);if(!s)return closeSheet();
+    const ps=slotPhotos(s.id);
+    sheet.innerHTML=`${head(esc(s.label))}
+    ${ps.length?`<div class="shots">${ps.map((p,i)=>`<div class="shot"><img src="${p.url}" alt="${esc(s.label)} photo ${i+1}"><div class="row"><span>${i+1} of ${ps.length} · ${new Date(p.taken).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</span><button class="del" data-del="${esc(p.id)}">Delete photo</button></div></div>`).join('')}</div>`:`<p class="note" style="margin:0 0 14px">No photo yet.</p>`}
+    <div class="acts">
+      <button class="btn" data-act="shoot">${ps.length?'Add another':'Take photo'}</button>
+      <button class="btn ghost" data-act="pick">From photo library</button>
+      <button class="btn ghost" data-act="na">${s.na?'Needed after all':'Mark N/A'}</button>
+      <button class="btn ghost" data-act="rename">Rename box</button>
+      ${ps.length?'':'<button class="del" data-act="rmslot">Remove box</button>'}
+    </div>`;
+  }else if(kind==='room'){
+    sheet.innerHTML=`${head('Add a room')}
+    <div class="form2"><label class="f">Level<select id="r-lv">${LEVELS.map(l=>`<option>${l}</option>`).join('')}</select></label>
+    <label class="f">Room<select id="r-rm">${ROOMS.map(r=>`<option>${r}</option>`).join('')}</select></label></div>
+    <div class="acts"><button class="btn" data-act="room-shoot">Add and take photo</button><button class="btn ghost" data-act="room-only">Add box only</button></div>`;
+  }else if(kind==='custom'||kind==='rename'){
+    const s=kind==='rename'?d.slots.find(x=>x.id===arg):null;
+    sheet.innerHTML=`${head(s?'Rename box':'Add a box to '+esc(arg))}
+    <label class="f" style="margin-bottom:14px">Label<input type="text" id="c-lb" value="${esc(s?.label||'')}" autocomplete="off"></label>
+    <div class="acts">${s?'<button class="btn" data-act="rename-save">Save</button>':'<button class="btn" data-act="custom-shoot">Add and take photo</button><button class="btn ghost" data-act="custom-only">Add box only</button>'}</div>`;
+  }else if(kind==='info'){
+    sheet.innerHTML=`${head('Inspection details')}
+    <div class="form2"><label class="f">Subject address<input type="text" id="i-addr" value="${esc(d.address)}"></label>
+    <label class="f">Order #<input type="text" id="i-ord" value="${esc(d.order||'')}"></label></div>
+    <div class="acts"><button class="btn" data-act="info-save">Save</button><button class="del" data-act="rminsp">Delete inspection and photos</button></div>
+    <p class="note">Deleting removes every photo of this inspection from this iPad for good. ${d.exported?'It was exported on '+new Date(d.exported).toLocaleString()+'.':'It has not been exported yet: export the zip first.'}</p>`;
+  }else if(kind==='export'){
+    const ready=exportFile;
+    sheet.innerHTML=`${head('Export photos')}
+    ${ready?`<p class="big"><b>${esc(ready.name)}</b><br>${arg.count} photos · ${mb(ready.size)}</p>
+      <div class="acts"><button class="btn go" data-act="share">Share or save zip</button></div>
+      <p class="note">Pick AirDrop to send it to a Mac, <b>Save to Files</b> (OneDrive or Google Drive folders work there), or Mail. On your PC, unzip it into the order folder.</p>`
+    :`<p class="big">Packing ${arg.n||0} of ${arg.count} photos…</p>`}`;
+  }
+}
+
+/* ---------- zip export (stored, no compression: JPEGs don't shrink further) ---------- */
+const clean=s=>String(s).replace(/[\\/:*?"<>|#]+/g,' ').replace(/\s+/g,' ').trim();
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRC[(c^u8[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function dosTime(d){return {t:(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),d:((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate()}}
+async function buildZip(entries,onStep){   // entries: [{name, blob, date}]
+  const enc=new TextEncoder(),parts=[],central=[];let off=0;
+  for(let i=0;i<entries.length;i++){
+    const e=entries[i],data=new Uint8Array(await e.blob.arrayBuffer()),name=enc.encode(e.name),crc=crc32(data),{t,d}=dosTime(e.date);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);
+    h.setUint16(10,t,true);h.setUint16(12,d,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);
+    h.setUint16(26,name.length,true);h.setUint16(28,0,true);
+    parts.push(h,name,data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);
+    c.setUint16(12,t,true);c.setUint16(14,d,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);
+    c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+    central.push(c,name);
+    off+=30+name.length+data.length;
+    onStep?.(i+1);
+  }
+  const csize=central.reduce((n,p)=>n+p.byteLength,0),end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,entries.length,true);end.setUint16(10,entries.length,true);end.setUint32(12,csize,true);end.setUint32(16,off,true);
+  return new Blob([...parts,...central,end],{type:'application/zip'});
+}
+async function startExport(){
+  const d=insps.get(view.id);
+  const entries=[],used=new Set();
+  for(const s of d.slots){
+    const ps=slotPhotos(s.id);
+    ps.forEach((p,i)=>{const base=clean(s.label)+(ps.length>1?` (${i+1})`:'');let f=base+'.jpg',k=2;while(used.has(f.toLowerCase()))f=`${base} (${k++}).jpg`;used.add(f.toLowerCase());entries.push({name:f,blob:p.blob,date:new Date(p.taken)})});
+  }
+  if(!entries.length)return toast('No photos yet.');
+  exportFile=null;openSheet('export',{count:entries.length,n:0});
+  try{
+    const blob=await buildZip(entries,n=>{if(sheetSlot?.kind==='export'){sheetSlot.arg.n=n;if(n%5==0||n==entries.length)renderSheet()}});
+    const name=clean(d.address)+(d.order?' - '+clean(d.order):'')+' - inspection photos.zip';
+    exportFile=new File([blob],name,{type:'application/zip'});
+    if(sheetSlot?.kind==='export')renderSheet();
+  }catch(e){closeSheet();toast('Could not make the zip. The iPad may be low on memory or space.')}
+}
+async function shareExport(){
+  const f=exportFile;if(!f)return;
+  const d=insps.get(view.id);
+  try{
+    if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f],title:f.name});
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+    d.exported=Date.now();saveInsp(view.id);closeSheet();toast('Exported. Delete the inspection from Details once the zip is on your PC.');
+  }catch(e){if(e?.name!=='AbortError')toast('Could not share the zip.')}
+}
+
+/* ---------- events ---------- */
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='newf')return;e.preventDefault();
+  const a=$('#n-addr').value.trim();if(a)newInspection(a,$('#n-ord').value.trim());
+});
+const delArm=new Set();
+function arm(b,key,label,orig){if(delArm.has(key))return true;delArm.add(key);b.classList.add('sure');b.textContent=label;setTimeout(()=>{delArm.delete(key);if(b.isConnected){b.classList.remove('sure');b.textContent=orig}},4000);return false}
+document.addEventListener('click',async e=>{
+  if(e.target===ov){closeSheet();return}
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.open)return go({name:'insp',id:b.dataset.open});
+  if(b.id==='home')return go({name:'home'});
+  if(b.dataset.cnt){
+    const lv=b.dataset.lv,d=insps.get(view.id),lab=labOf(lv,b.dataset.cnt);
+    if(b.dataset.d==='1'){
+      // keep each type together: after the last box of that type, else after the last box of its section on this level or a lower one, else at the start of its section
+      const sec=SEC_OF[b.dataset.cnt]||'Interior',s={id:uid(),sec,label:lab};
+      let at=-1;d.slots.forEach((x,i)=>{if(x.label===lab)at=i});
+      const r=CNT_LEVELS.indexOf(lv);
+      if(at<0)d.slots.forEach((x,i)=>{const k=x.sec===sec?lvRank(x.label):-1;if(k>=0&&k<=r)at=i});
+      if(at<0){const f=d.slots.findIndex(x=>x.sec===sec);at=f<0?d.slots.length-1:f-1}
+      d.slots.splice(at+1,0,s);
+    }else{
+      const mine=d.slots.filter(x=>x.label===lab),last=[...mine].reverse().find(x=>!slotPhotos(x.id).length);
+      if(!mine.length)return;
+      if(!last)return toast('Every '+lab+' box has a photo. Delete a photo first.');
+      d.slots=d.slots.filter(x=>x!==last);
+    }
+    saveInsp(view.id);return render();
+  }
+  if(b.dataset.slot){
+    const s=insps.get(view.id).slots.find(x=>x.id===b.dataset.slot);
+    if(!s.na&&!slotPhotos(s.id).length)return shoot(s.id);
+    return openSheet('slot',s.id);
+  }
+  if(b.dataset.del){
+    const id=b.dataset.del;if(!arm(b,id,'Tap again to delete','Delete photo'))return;
+    const p=photos.get(id);if(!p)return;
+    try{await tx('photos','readwrite',s=>s.delete(id));URL.revokeObjectURL(p.url);photos.delete(id);refresh()}catch{toast('Could not delete.')}
+    return;
+  }
+  const act=b.dataset.act,d=insps.get(view.id);
+  switch(act){
+    case 'close':return closeSheet();
+    case 'extra':{const s=d.slots.find(x=>x.label==='Additional Exhibit')||addSlot('Other','Additional Exhibit');return shoot(s.id)}
+    case 'export':return startExport();
+    case 'share':return shareExport();
+    case 'info':return openSheet('info');
+    case 'room':return openSheet('room');
+    case 'comp':{const n=d.slots.filter(s=>s.sec==='Comparables').length+1;const s=addSlot('Comparables','Comparable #'+n);refresh();return shoot(s.id)}
+    case 'custom':return openSheet('custom',b.dataset.sec);
+    case 'shoot':return shoot(sheetSlot.arg);
+    case 'pick':return shoot(sheetSlot.arg,true);
+    case 'na':{const s=d.slots.find(x=>x.id===sheetSlot.arg);s.na=!s.na;saveInsp(view.id);closeSheet();return render()}
+    case 'rename':return openSheet('rename',sheetSlot.arg);
+    case 'rename-save':{const s=d.slots.find(x=>x.id===sheetSlot.arg);const v=$('#c-lb').value.trim();if(v){s.label=v;saveInsp(view.id)}closeSheet();return render()}
+    case 'rmslot':{d.slots=d.slots.filter(x=>x.id!==sheetSlot.arg);saveInsp(view.id);closeSheet();return render()}
+    case 'room-shoot':case 'room-only':{const s=addSlot('Interior',$('#r-lv').value+' - '+$('#r-rm').value);closeSheet();render();if(act==='room-shoot')shoot(s.id);return}
+    case 'custom-shoot':case 'custom-only':{const v=$('#c-lb').value.trim();if(!v)return;const s=addSlot(sheetSlot.arg,v);closeSheet();render();if(act==='custom-shoot')shoot(s.id);return}
+    case 'info-save':{d.address=$('#i-addr').value.trim()||d.address;d.order=$('#i-ord').value.trim();saveInsp(view.id);closeSheet();return render()}
+    case 'rminsp':{
+      if(!arm(b,'insp','Tap again: delete everything','Delete inspection and photos'))return;
+      const id=view.id;b.disabled=true;b.textContent='Deleting…';
+      try{
+        await tx('photos','readwrite',s=>{for(const pid of photos.keys())s.delete(pid)});
+        await tx('insps','readwrite',s=>s.delete(id));insps.delete(id);go({name:'home'});toast('Inspection deleted.');
+      }catch{toast('Could not delete everything. Try again.');b.disabled=false}
+      return;
+    }
+  }
+});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetSlot)closeSheet()});
+
+/* ---------- boot ---------- */
+(async()=>{
+  try{
+    idb=await idbOpen();
+    for(const d of await tx('insps','readonly',s=>s.getAll()))insps.set(d.id,d);
+  }catch(e){app.innerHTML='<p class="wrap empty">This browser cannot store photos (private browsing?). Open the app from the Home Screen or a normal Safari tab.</p>';return}
+  navigator.storage?.persist?.().catch(()=>{});
+  go(view.name==='insp'&&insps.has(view.id)?view:{name:'home'});
+})();
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
