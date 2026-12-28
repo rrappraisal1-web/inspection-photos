@@ -105,25 +105,6 @@ section.sec h2 span{font-size:15px;color:var(--mute);font-weight:500}
 .form2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:14px}
 .del{background:none;border:1.5px solid var(--acc);color:var(--acc);border-radius:10px;min-height:44px;padding:0 14px;font-weight:700}
 .del.sure{background:var(--acc);color:#fff}
-.camv{position:fixed;inset:0;background:#000;z-index:25;color:#fff}
-.camv[hidden]{display:none}
-.camv video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
-.flash.on{opacity:.7;transition:none}
-.ctop{position:absolute;top:0;left:0;right:0;display:flex;gap:14px;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 20px 12px;background:linear-gradient(rgba(0,0,0,.7),transparent);font-size:17px}
-.ctop b{flex:1;font-size:19px}
-.saved{color:#7be0a0;font-weight:700;opacity:0;transition:opacity .4s}
-.saved.on{opacity:1;transition:none}
-.cmsg{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(20,18,16,.92);padding:18px 22px;border-radius:14px;max-width:min(460px,86vw);text-align:center;margin:0}
-.cmsg[hidden]{display:none}
-.cbot{position:absolute;bottom:0;left:0;right:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:16px 24px calc(22px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.75))}
-.shutter{width:84px;height:84px;border-radius:50%;border:5px solid #fff;background:#fff;box-shadow:inset 0 0 0 4px #000}
-.shutter:active{transform:scale(.93)}
-.shutter[disabled]{opacity:.3}
-.cside{justify-self:start;background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:24px;min-height:48px;padding:0 18px;font-weight:700;font-size:16px;display:flex;align-items:center;gap:10px}
-.cdone{justify-self:end;background:var(--acc)}
-.cdone img{width:40px;height:40px;object-fit:cover;border-radius:8px;border:2px solid #fff;margin-right:-10px}
-.cdone img[hidden]{display:none}
 .srt{position:fixed;inset:0;z-index:24;background:var(--bg);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(330px,1fr);padding-top:env(safe-area-inset-top)}
 .srt[hidden]{display:none}
 .spic{background:#000;display:grid;place-items:center;min-height:0}
@@ -170,6 +151,8 @@ body.vopen{overflow:hidden}
 .ev{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
 .ev h3{font-size:18px;margin-bottom:10px}
 .ev .evf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ev .evf.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.flh{display:flex;align-items:center;gap:12px;margin-bottom:10px}.flh h3{flex:1;margin:0}
 .ev select{background:var(--bg)}
 .ev select:disabled{opacity:.45}
 .ev .evp{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
@@ -178,7 +161,7 @@ body.vopen{overflow:hidden}
 .evpic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;cursor:zoom-in}
 .evpic span{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.65);color:#fff;border-radius:20px;font-size:13px;font-weight:700;padding:2px 10px;pointer-events:none}
 .evpic button{position:absolute;inset:0;width:100%;border:2px dashed var(--line);border-radius:10px;background:none;color:var(--mute);display:grid;place-content:center;justify-items:center;gap:6px;font-size:15px}
-@media(max-width:700px){.ev .evf,.ev .evp{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.ev .evf,.ev .evf.two,.ev .evp{grid-template-columns:minmax(0,1fr)}}
 .note{font-size:14px;color:var(--mute);margin:12px 0 0}
 .big{font-size:18px;margin:0 0 14px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
@@ -200,17 +183,6 @@ body.vopen{overflow:hidden}
   <p class="vhint">Swipe or use the arrows · tap the photo to zoom</p>
 </div>
 
-<div class="camv" id="camv" hidden role="dialog" aria-modal="true" aria-label="Camera">
-  <video id="camvid" playsinline muted autoplay></video>
-  <div class="flash" id="flash"></div>
-  <div class="ctop"><b id="camlab"></b><span class="saved" id="camsaved">✓ Saved</span><span id="camcnt"></span></div>
-  <p class="cmsg" id="cammsg" hidden></p>
-  <div class="cbot">
-    <button class="cside" id="camnative">iPad camera</button>
-    <button class="shutter" id="shutter" aria-label="Take photo"></button>
-    <button class="cside cdone" id="camdone">Done<img id="camthumb" alt="" hidden></button>
-  </div>
-</div>
 <div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden></div>
 
@@ -222,7 +194,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const app=$('#app'),hdr=$('#hdr'),ov=$('#ov'),sheet=$('#sheet');
 
 /* ---------- checklist definitions ---------- */
-const APPVER=8;   // shown on the home screen; keep equal to VERSION in sw.js
+const APPVER=9;   // shown on the home screen; keep equal to VERSION in sw.js
 const VIEWSEC='View and Impact to Value/Marketability';
 const IMPACTS=['Beneficial','Neutral','Adverse'];
 // Kitchen and bath evaluation: Appraise-It's own lists, same wording as the URAR 3.6 form's Report Photos drop-downs
@@ -232,6 +204,10 @@ const EVAL=[
  ['cond','Condition Status',['New or Like New','Typical Wear and Tear','Damaged and Functional','Damaged and Nonfunctional']]
 ];
 const BATHS_OVERALL=['Not Updated','Moderately Updated','Significantly Updated','Fully Updated'];
+// Flooring: Appraise-It's own lists, same wording and order as the URAR 3.6 form's Flooring rows on the Subject tab
+const FLOORS=['Ceramic Tile','Carpet','Laminate','Vinyl','Hardwood','Engineered Wood','Finished Concrete','Marble','Subflooring Only','Other'];
+const FLOOR_COND=['New or Like New','Typical Wear and Tear','Damaged and Functional','Damaged and Nonfunctional','No Finish'];
+const FLOORS_OVERALL=['Not Updated','Moderately Updated','Significantly Updated','Fully Updated'];
 const SECTIONS=['Exterior','Site','Interior','Detectors & safety','Vehicle storage','Amenities',VIEWSEC,'Comparables','Other'];
 const DEFAULT=[
  ['Exterior',['Dwelling Front','Dwelling Rear','Side View - Left','Side View - Right']],
@@ -425,49 +401,9 @@ vpic.addEventListener('touchend',e=>{if(tx0===null)return;const dx=e.changedTouc
 addEventListener('keydown',e=>{if(vw.hidden)return;if(e.key==='ArrowRight')stepV(1);else if(e.key==='ArrowLeft')stepV(-1);else if(e.key==='Escape'){e.stopImmediatePropagation();closeViewer()}},true);
 function shoot(slotId,lib){
   target={insp:view.id,slot:slotId};
-  if(!lib&&camPref()==='live'&&!liveOff&&navigator.mediaDevices?.getUserMedia)return openLive();
-  nativeShoot(lib);
+  const i=lib?$('#lib'):$('#cam');i.value='';i.click();
 }
-function nativeShoot(lib){const i=lib?$('#lib'):$('#cam');i.value='';i.click()}
 
-/* ---------- auto-save camera: stays open, every shutter tap is saved at once (no "Use Photo" step) ---------- */
-let liveOff=false,stream=null,camShots=0;
-const camPref=()=>{try{return localStorage.getItem('camMode')||'live'}catch{return 'live'}};
-const setCamPref=v=>{try{localStorage.setItem('camMode',v)}catch{}};
-const camv=$('#camv'),vid=$('#camvid'),cmsg=$('#cammsg');
-function camCount(){const n=slotPhotos(target.slot).length;$('#camcnt').textContent=n?`${n} in this box`:''}
-async function openLive(){
-  camShots=0;$('#camlab').textContent=insps.get(target.insp)?.slots.find(s=>s.id===target.slot)?.label||'';camCount();$('#camthumb').hidden=true;
-  cmsg.hidden=true;$('#shutter').disabled=false;camv.hidden=false;
-  try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:4032},height:{ideal:3024}}});
-    vid.srcObject=stream;await vid.play().catch(()=>{});
-  }catch(e){
-    liveOff=true;$('#shutter').disabled=true;
-    cmsg.textContent=e?.name==='NotFoundError'?'No camera found.':e?.name==='NotAllowedError'?'Camera access is off for this app. Tap "iPad camera" for now, or allow the camera in Settings > Safari > Camera.':'This camera screen is not available here. Tap "iPad camera".';
-    cmsg.hidden=false;
-  }
-}
-function closeLive(){
-  stream?.getTracks().forEach(t=>t.stop());stream=null;vid.srcObject=null;camv.hidden=true;
-  if(camShots&&!sheetSlot)openSheet('slot',target.slot);
-}
-let savedT;
-async function snap(){
-  if(!stream||!vid.videoWidth)return;
-  const c=document.createElement('canvas');c.width=vid.videoWidth;c.height=vid.videoHeight;
-  c.getContext('2d').drawImage(vid,0,0);
-  const f=$('#flash');f.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('on')));
-  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));if(!blob)return;
-  camShots++;const th=$('#camthumb');if(th.src)URL.revokeObjectURL(th.src);th.src=URL.createObjectURL(blob);th.hidden=false;
-  await addFiles([blob],target);camCount();
-  const s=$('#camsaved');s.classList.add('on');clearTimeout(savedT);savedT=setTimeout(()=>s.classList.remove('on'),900);
-}
-$('#shutter').addEventListener('click',snap);
-$('#camdone').addEventListener('click',closeLive);
-$('#camnative').addEventListener('click',()=>{closeLive();nativeShoot(false)});
-addEventListener('keydown',e=>{if(camv.hidden)return;if(e.key===' '||e.key==='Enter'){e.preventDefault();snap()}else if(e.key==='Escape')closeLive()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)closeLive()});
 $('#cam').addEventListener('change',e=>addFiles([...e.target.files],target));
 $('#lib').addEventListener('change',e=>addFiles([...e.target.files],target));
 
@@ -511,7 +447,7 @@ async function renderHome(){
   app.innerHTML=`
   <div class="hero"><div class="wrap">
     <h2>Start a property inspection</h2>
-    <p>Each box in the checklist opens the camera. Photos stay on this iPad, even with no signal, until you export them as a labeled zip.</p>
+    <p>Take the photos with the iPad Camera app, then tap Sort photos to put each one in its box. Photos stay on this iPad, even with no signal, until you export them as a labeled zip.</p>
     <form class="newf" id="newf">
       <label class="f">Subject address<input type="text" id="n-addr" autocomplete="off" placeholder="123 Main St, City" required></label>
       <label class="f">Order #<input type="text" id="n-ord" autocomplete="off"></label>
@@ -570,6 +506,25 @@ function evalNotes(d){
   if(d.bathsOverall)out.push('','Overall Update Status for Bathrooms: '+d.bathsOverall);
   return out.length?['','KITCHEN AND BATHROOMS',...out.slice(1)]:[];
 }
+/* ---------- flooring: one row per type found in the house, no room names ---------- */
+const floorRows=d=>d.floors?.length?d.floors:[{type:'',cond:''}];
+const floorsSet=d=>(d.floors||[]).filter(f=>f.type);
+function floorLabel(d){const f=floorsSet(d);return 'Flooring'+(f.length?(f.every(x=>x.cond)&&d.floorsOverall?' ✓':' '+f.length):'')}
+const floorSel=(i,k,lab,opts,val)=>`<label class="f">${lab}<select data-fl="${k}" data-fli="${i}"><option value="">Select…</option>${opts.map(o=>`<option${o===val?' selected':''}>${o}</option>`).join('')}</select></label>`;
+function saveFloors(d){d.exported=0;saveInsp(view.id);const b=$('#flbtn');if(b)b.textContent=floorLabel(d)}
+function setFloor(el){
+  const d=insps.get(view.id),k=el.dataset.fl;
+  if(k==='overall')d.floorsOverall=el.value;
+  else{d.floors=floorRows(d).map(f=>({...f}));d.floors[+el.dataset.fli][k]=el.value}
+  saveFloors(d);
+  if(k==='type')renderSheet();   // a type already picked is not offered again
+}
+function floorNotes(d){
+  const out=[];
+  floorsSet(d).forEach((f,i)=>{out.push(`Flooring ${i+1}: ${f.type}`);if(f.cond)out.push(`Flooring ${i+1} Condition: ${f.cond}`)});
+  if(d.floorsOverall)out.push('Overall Update Status for Flooring: '+d.floorsOverall);
+  return out.length?['','FLOORING',...out]:[];
+}
 function renderInsp(){
   const d=insps.get(view.id);
   hdr.innerHTML=`<button class="back" id="home">‹ All</button><h1>${esc(d.address)}</h1><span class="sync">${photos.size} photo${photos.size==1?'':'s'}</span>`;
@@ -592,14 +547,14 @@ function renderInsp(){
     <div class="tools">
       <button class="btn ghost small" data-act="extra">${ICON.replace(/40/g,'22')} Extra photo</button>
       <button class="btn ghost small" data-act="sort">Sort photos</button>
-      <button class="btn ghost small" id="campref" title="Auto-save keeps the camera open and saves every shot; iPad camera asks Use Photo each time">Camera: ${camPref()==='live'?'Auto-save':'iPad'}</button>
       <button class="btn small" data-act="export">Export zip</button>
       <button class="btn ghost small" id="evbtn" data-act="eval">${evalLabel(d)}</button>
+      <button class="btn ghost small" id="flbtn" data-act="floor">${floorLabel(d)}</button>
       <button class="btn ghost small" data-act="info">Details</button>
     </div>
   </div></div>
   ${secs}
-  <p class="wrap foot">Tap a box to take its photo. Tap it again to see it, add more, mark it N/A or rename it. Photos are shrunk to 2400 px and kept on this iPad until you export them.</p>`;
+  <p class="wrap foot">Tap Sort photos to put photos from your library in their boxes. Tap a box to see its photos, add more, mark it N/A or rename it; an empty box opens the iPad camera. Photos are shrunk to 2400 px and kept on this iPad until you export them.</p>`;
 }
 function tile(s){
   const ps=slotPhotos(s.id),first=ps[0];
@@ -646,6 +601,14 @@ function renderSheet(){
     ${rs.some(r=>/bath/i.test(r.s.label))?`<div class="ev"><h3>All bathrooms</h3>${evalSel('','overall','Overall Update Status for Bathrooms',BATHS_OVERALL,d.bathsOverall)}</div>`:''}
     <div class="acts"><button class="btn" data-act="close">Done</button></div>
     <p class="note">Choices save as you pick them and go in Inspection notes.txt in the exported zip.</p>`;
+  }else if(kind==='floor'){
+    const fs=floorRows(d),free=(t)=>FLOORS.filter(o=>o===t||o==='Other'||!fs.some(f=>f.type===o));
+    sheet.innerHTML=`${head('Flooring')}
+    ${fs.map((f,i)=>`<div class="ev"><div class="flh"><h3>Flooring ${i+1}</h3>${fs.length>1?`<button class="del" data-flrm="${i}">Remove</button>`:''}</div><div class="evf two">${floorSel(i,'type','Flooring Type',free(f.type),f.type)}${floorSel(i,'cond','Condition',FLOOR_COND,f.cond)}</div></div>`).join('')}
+    <button class="btn ghost" data-act="floor-add" style="width:100%;margin-bottom:12px">+ Add another flooring type</button>
+    <div class="ev"><h3>All flooring</h3>${floorSel('','overall','Overall Update Status for Flooring',FLOORS_OVERALL,d.floorsOverall)}</div>
+    <div class="acts"><button class="btn" data-act="close">Done</button></div>
+    <p class="note">Add one row for each type of flooring in the house, most used first. Choices save as you pick them and go in Inspection notes.txt in the exported zip.</p>`;
   }else if(kind==='info'){
     sheet.innerHTML=`${head('Inspection details')}
     <div class="form2"><label class="f">Subject address<input type="text" id="i-addr" value="${esc(d.address)}"></label>
@@ -695,7 +658,7 @@ async function startExport(){
     const ps=slotPhotos(s.id);
     ps.forEach((p,i)=>{const base=clean(s.label)+(ps.length>1?` (${i+1})`:'');let f=base+'.jpg',k=2;while(used.has(f.toLowerCase()))f=`${base} (${k++}).jpg`;used.add(f.toLowerCase());entries.push({name:f,blob:p.blob,date:new Date(p.taken)})});
   }
-  const notes=[...(d.viewImpact?['View - Impact to Value/Marketability: '+d.viewImpact]:[]),...evalNotes(d)];
+  const notes=[...(d.viewImpact?['View - Impact to Value/Marketability: '+d.viewImpact]:[]),...evalNotes(d),...floorNotes(d)];
   if(!entries.length&&!notes.length)return toast('No photos yet.');
   const count=entries.length;
   if(notes.length)entries.push({name:'Inspection notes.txt',blob:new Blob([[d.address,...(d.order?['Order '+d.order]:[]),...notes,''].join('\r\n')]),date:new Date()});
@@ -722,7 +685,7 @@ document.addEventListener('submit',e=>{
   if(e.target.id!=='newf')return;e.preventDefault();
   const a=$('#n-addr').value.trim();if(a)newInspection(a,$('#n-ord').value.trim());
 });
-document.addEventListener('change',e=>{if(e.target.dataset?.ev)setEval(e.target)});
+document.addEventListener('change',e=>{if(e.target.dataset?.ev)setEval(e.target);else if(e.target.dataset?.fl)setFloor(e.target)});
 const delArm=new Set();
 function arm(b,key,label,orig){if(delArm.has(key))return true;delArm.add(key);b.classList.add('sure');b.textContent=label;setTimeout(()=>{delArm.delete(key);if(b.isConnected){b.classList.remove('sure');b.textContent=orig}},4000);return false}
 document.addEventListener('click',async e=>{
@@ -732,7 +695,6 @@ document.addEventListener('click',async e=>{
   if(b.dataset.open)return go({name:'insp',id:b.dataset.open});
   if(b.id==='home')return go({name:'home'});
   if(b.dataset.impact){const d=insps.get(view.id);d.viewImpact=d.viewImpact===b.dataset.impact?'':b.dataset.impact;saveInsp(view.id);return render()}
-  if(b.id==='campref'){const v=camPref()==='live'?'native':'live';setCamPref(v);if(v==='live')liveOff=false;b.textContent='Camera: '+(v==='live'?'Auto-save':'iPad');return}
   if(b.dataset.cnt){
     const lv=b.dataset.lv,d=insps.get(view.id),lab=labOf(lv,b.dataset.cnt);
     if(b.dataset.d==='1'){
@@ -756,6 +718,7 @@ document.addEventListener('click',async e=>{
     if(!s.na&&!slotPhotos(s.id).length)return shoot(s.id);
     return openSheet('slot',s.id);
   }
+  if(b.dataset.flrm){const d=insps.get(view.id);d.floors=floorRows(d).filter((_,i)=>i!==+b.dataset.flrm);saveFloors(d);return renderSheet()}
   if(b.dataset.evshoot)return shoot(b.dataset.evshoot);
   if(b.dataset.del){
     const id=b.dataset.del;if(!arm(b,id,'Tap again to delete','Delete photo'))return;
@@ -772,6 +735,8 @@ document.addEventListener('click',async e=>{
     case 'sort':{const i=$('#sortin');i.value='';return i.click()}
     case 'share':return shareExport();
     case 'eval':return openSheet('eval');
+    case 'floor':return openSheet('floor');
+    case 'floor-add':{if(floorRows(d).some(f=>!f.type))return toast('Pick the type for the empty row first.');d.floors=[...floorRows(d),{type:'',cond:''}];saveFloors(d);return renderSheet()}
     case 'info':return openSheet('info');
     case 'room':return openSheet('room');
     case 'comp':{const n=d.slots.filter(s=>s.sec==='Comparables').length+1;const s=addSlot('Comparables','Comparable #'+n);refresh();return shoot(s.id)}
@@ -796,7 +761,7 @@ document.addEventListener('click',async e=>{
     }
   }
 });
-addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetSlot&&camv.hidden)closeSheet()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetSlot)closeSheet()});
 
 /* ---------- boot ---------- */
 (async()=>{
