@@ -1,6 +1,6 @@
 // Keeps the app's own files on the iPad so it opens with no signal.
 // Bump VERSION whenever index.html changes so the iPad picks up the update.
-const VERSION = 'v8';
+const VERSION = 'v9';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
