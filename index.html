@@ -124,6 +124,25 @@ section.sec h2 span{font-size:15px;color:var(--mute);font-weight:500}
 .cdone{justify-self:end;background:var(--acc)}
 .cdone img{width:40px;height:40px;object-fit:cover;border-radius:8px;border:2px solid #fff;margin-right:-10px}
 .cdone img[hidden]{display:none}
+.srt{position:fixed;inset:0;z-index:24;background:var(--bg);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(330px,1fr);padding-top:env(safe-area-inset-top)}
+.srt[hidden]{display:none}
+.spic{background:#000;display:grid;place-items:center;min-height:0}
+.spic img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.sside{overflow:auto;padding:14px 18px calc(30px + env(safe-area-inset-bottom));min-height:0}
+.shd{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.shd b{flex:1;font-size:20px}
+.sside h3{font-size:15px;color:var(--mute);font-weight:500;margin:16px 0 8px}
+.sbx{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.sbx button{min-height:56px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);text-align:left;padding:8px 10px;font-size:15px;font-weight:500;line-height:1.2;display:flex;align-items:center;gap:6px}
+.sbx button span{flex:1}
+.sbx button i{font-style:normal;font-size:13px;font-weight:700;color:var(--ok);white-space:nowrap}
+.sbx button.has{border-color:var(--ok)}
+.sbx button.last{outline:3px solid var(--ok);outline-offset:1px}
+.sbx button:active{background:var(--shade)}
+.sagain{width:100%;min-height:58px;font-size:18px}
+.sdone{grid-column:1/-1;align-self:center;text-align:center;padding:30px}
+.sdone h2{font-size:30px;margin-bottom:8px}
+@media(max-aspect-ratio:1/1){.srt{grid-template-columns:minmax(0,1fr);grid-template-rows:42vh minmax(0,1fr)}}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#141210;color:#fff;padding:12px 18px;border-radius:12px;z-index:30;font-size:15px;max-width:90vw}
 .toast[hidden]{display:none}
 .note{font-size:14px;color:var(--mute);margin:12px 0 0}
@@ -137,6 +156,8 @@ section.sec h2 span{font-size:15px;color:var(--mute);font-weight:500}
 
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <input type="file" id="lib" accept="image/*" multiple hidden>
+<input type="file" id="sortin" accept="image/*" multiple hidden>
+<div class="srt" id="srt" hidden role="dialog" aria-modal="true" aria-label="Sort photos"></div>
 
 <div class="camv" id="camv" hidden role="dialog" aria-modal="true" aria-label="Camera">
   <video id="camvid" playsinline muted autoplay></video>
@@ -212,19 +233,112 @@ async function shrink(file){
   }finally{URL.revokeObjectURL(u)}
 }
 function slotPhotos(slotId){return [...photos.values()].filter(p=>p.slot===slotId).sort((a,b)=>a.taken-b.taken)}
+// saves one photo into a box; returns its id, or null if it failed
+async function addOne(f,t,taken){
+  try{
+    const {blob,w,h}=await shrink(f);
+    const p={id:uid(),insp:t.insp,slot:t.slot,blob,w,h,taken:taken||Date.now()};
+    await tx('photos','readwrite',s=>s.put(p));
+    if(view.id===t.insp)photos.set(p.id,{...p,url:URL.createObjectURL(blob)});
+    const d=insps.get(t.insp);if(d?.exported){d.exported=0;saveInsp(t.insp)}
+    return p.id;
+  }catch(e){e?.name==='QuotaExceededError'?storeFail(e):toast('Could not read that photo.');return null}
+}
 async function addFiles(files,t){
   if(!t)return;
-  for(const f of files){
-    try{
-      const {blob,w,h}=await shrink(f);
-      const p={id:uid(),insp:t.insp,slot:t.slot,blob,w,h,taken:Date.now()};
-      await tx('photos','readwrite',s=>s.put(p));
-      if(view.id===t.insp)photos.set(p.id,{...p,url:URL.createObjectURL(blob)});
-      const d=insps.get(t.insp);if(d?.exported){d.exported=0;saveInsp(t.insp)}
-    }catch(e){e?.name==='QuotaExceededError'?storeFail(e):toast('Could not read that photo.')}
-  }
+  for(const f of files)await addOne(f,t);
   refresh();
 }
+async function removePhoto(id){
+  const p=photos.get(id);if(!p)return;
+  await tx('photos','readwrite',s=>s.delete(id));URL.revokeObjectURL(p.url);photos.delete(id);
+}
+
+/* ---------- Sort photos: import a batch from the photo library, tap a box for each ---------- */
+// date the photo was taken, from the JPEG's EXIF (DateTimeOriginal); null if none
+async function exifDate(file){
+  try{
+    const b=new DataView(await file.slice(0,262144).arrayBuffer());
+    if(b.getUint16(0)!==0xFFD8)return null;
+    let o=2;
+    while(o+4<b.byteLength){
+      const m=b.getUint16(o),len=b.getUint16(o+2);
+      if(m===0xFFE1&&b.getUint32(o+4)===0x45786966){
+        const t=o+10,le=b.getUint16(t)===0x4949,u16=x=>b.getUint16(t+x,le),u32=x=>b.getUint32(t+x,le);
+        const find=(ifd,tag)=>{const n=u16(ifd);for(let i=0;i<n;i++){const e=ifd+2+i*12;if(u16(e)===tag)return e}return -1};
+        const ex=find(u32(4),0x8769);if(ex<0)return null;
+        const dt=find(u32(ex+8),0x9003);if(dt<0)return null;
+        const off=u32(dt+8);let s='';for(let i=0;i<19;i++)s+=String.fromCharCode(b.getUint8(t+off+i));
+        const g=s.match(/(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/);
+        return g?new Date(+g[1],g[2]-1,+g[3],+g[4],+g[5],+g[6]).getTime():null;
+      }
+      if((m&0xFF00)!==0xFF00)return null;
+      o+=2+len;
+    }
+  }catch{}
+  return null;
+}
+let sortQ=[],sortI=0,sortHist=[],sortLast=null,sortBusy=false;
+const srt=$('#srt');
+async function startSort(files){
+  if(!files.length)return;
+  const list=await Promise.all(files.map(async(f,i)=>({file:f,i,date:await exifDate(f)})));
+  // shooting order when every photo has its date, otherwise the order they were picked
+  if(list.every(x=>x.date))list.sort((a,b)=>a.date-b.date||a.i-b.i);
+  sortQ=list;sortI=0;sortHist=[];sortLast=null;
+  srt.hidden=false;document.body.style.overflow='hidden';renderSort();
+}
+function endSort(){
+  const left=sortQ.length-sortI;
+  for(const q of sortQ)if(q.url)URL.revokeObjectURL(q.url);
+  sortQ=[];srt.hidden=true;document.body.style.overflow='';refresh();
+  if(left>0)toast(left>1?`${left} photos were not sorted. They're still in your Photos library.`:`1 photo was not sorted. It's still in your Photos library.`);
+}
+function renderSort(){
+  const d=insps.get(view.id);if(!d)return endSort();
+  const cur=sortQ[sortI];
+  if(cur&&!cur.url)cur.url=URL.createObjectURL(cur.file);
+  const last=sortLast&&d.slots.find(s=>s.id===sortLast);
+  const boxes=SECTIONS.map(sec=>{
+    const ss=d.slots.filter(s=>s.sec===sec&&!s.na);if(!ss.length)return '';
+    return `<h3>${esc(sec)}</h3><div class="sbx">${ss.map(s=>{const n=slotPhotos(s.id).length;return `<button data-sortto="${esc(s.id)}" class="${n?'has':''}${s.id===sortLast?' last':''}"><span>${esc(s.label)}</span>${n?`<i>✓ ${n}</i>`:''}</button>`}).join('')}</div>`;
+  }).join('');
+  srt.innerHTML=cur?`
+    <div class="spic"><img src="${cur.url}" alt="Photo ${sortI+1}"></div>
+    <div class="sside">
+      <div class="shd"><b>Photo ${sortI+1} of ${sortQ.length}</b>
+        <button class="btn ghost small" data-sort="undo"${sortHist.length?'':' disabled'}>Undo</button>
+        <button class="btn ghost small" data-sort="skip">Skip</button>
+        <button class="x" data-sort="close" aria-label="Stop sorting">×</button></div>
+      <p class="note" style="margin:0 0 12px">Tap the box this photo goes in.</p>
+      ${last?`<button class="btn go sagain" data-sortto="${esc(last.id)}">Same box again: ${esc(last.label)}</button>`:''}
+      ${boxes}
+    </div>`:`
+    <div class="sdone"><h2>All ${sortQ.length} photos sorted</h2>
+      <p>${sortHist.filter(h=>h.id).length} added to boxes${sortHist.some(h=>!h.id)?`, ${sortHist.filter(h=>!h.id).length} skipped`:''}.</p>
+      <div class="acts" style="max-width:420px;margin:0 auto"><button class="btn ghost" data-sort="undo">Undo last</button><button class="btn" data-sort="close">Done</button></div></div>`;
+  srt.querySelector('.sside')?.scrollTo(0,0);
+}
+srt.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||sortBusy)return;
+  const d=insps.get(view.id);
+  if(b.dataset.sortto){
+    const cur=sortQ[sortI];if(!cur)return;
+    sortBusy=true;b.disabled=true;
+    const id=await addOne(cur.file,{insp:view.id,slot:b.dataset.sortto},cur.date);
+    sortBusy=false;
+    if(!id)return renderSort();
+    sortHist.push({i:sortI,id});sortLast=b.dataset.sortto;sortI++;
+    return renderSort();
+  }
+  switch(b.dataset.sort){
+    case 'skip':sortHist.push({i:sortI,id:null});sortI++;return renderSort();
+    case 'undo':{const h=sortHist.pop();if(!h)return;if(h.id)await removePhoto(h.id);sortI=h.i;
+      const prev=[...sortHist].reverse().find(x=>x.id);sortLast=prev?photos.get(prev.id)?.slot||null:null;return renderSort()}
+    case 'close':return endSort();
+  }
+});
+$('#sortin').addEventListener('change',e=>{startSort([...e.target.files]);e.target.value=''});
 function shoot(slotId,lib){
   target={insp:view.id,slot:slotId};
   if(!lib&&camPref()==='live'&&!liveOff&&navigator.mediaDevices?.getUserMedia)return openLive();
@@ -354,6 +468,7 @@ function renderInsp(){
     <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${need}" aria-valuenow="${done}"><i style="width:${need?Math.round(done/need*100):0}%"></i></div>
     <div class="tools">
       <button class="btn ghost small" data-act="extra">${ICON.replace(/40/g,'22')} Extra photo</button>
+      <button class="btn ghost small" data-act="sort">Sort photos</button>
       <button class="btn ghost small" id="campref" title="Auto-save keeps the camera open and saves every shot; iPad camera asks Use Photo each time">Camera: ${camPref()==='live'?'Auto-save':'iPad'}</button>
       <button class="btn small" data-act="export">Export zip</button>
       <button class="btn ghost small" data-act="info">Details</button>
@@ -515,6 +630,7 @@ document.addEventListener('click',async e=>{
     case 'close':return closeSheet();
     case 'extra':{const s=d.slots.find(x=>x.label==='Additional Exhibit')||addSlot('Other','Additional Exhibit');return shoot(s.id)}
     case 'export':return startExport();
+    case 'sort':{const i=$('#sortin');i.value='';return i.click()}
     case 'share':return shareExport();
     case 'info':return openSheet('info');
     case 'room':return openSheet('room');
