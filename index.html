@@ -222,6 +222,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const app=$('#app'),hdr=$('#hdr'),ov=$('#ov'),sheet=$('#sheet');
 
 /* ---------- checklist definitions ---------- */
+const APPVER=8;   // shown on the home screen; keep equal to VERSION in sw.js
 const VIEWSEC='View and Impact to Value/Marketability';
 const IMPACTS=['Beneficial','Neutral','Adverse'];
 // Kitchen and bath evaluation: Appraise-It's own lists, same wording as the URAR 3.6 form's Report Photos drop-downs
@@ -522,7 +523,7 @@ async function renderHome(){
     ${list.length?list.map(d=>`<button class="card" data-open="${esc(d.id)}"><span class="t"><span class="a">${esc(d.address)}</span><span class="m">${d.order?'Order '+esc(d.order)+' · ':''}${new Date(d.created).toLocaleDateString()}</span>${d.exported?`<span class="ex"> · Exported ${new Date(d.exported).toLocaleDateString()}</span>`:''}</span><span aria-hidden="true">›</span></button>`).join(''):'<p class="empty">No inspections yet. Type the subject address above to start one.</p>'}
     ${standalone?'':`<p class="warn">Add this app to your Home Screen: tap the Share button, then <b>Add to Home Screen</b>. It then opens full screen, and the iPad keeps your photos safe. Photos saved in a Safari tab can be cleared by the iPad after a week of not using it.</p>`}
   </div>
-  <p class="wrap store" id="store"></p>`;
+  <p class="wrap store"><span id="store"></span> App version ${APPVER}.</p>`;
   try{const e=await navigator.storage?.estimate?.();if(e&&$('#store'))$('#store').textContent=`Photos on this iPad use ${mb(e.usage||0)}. Export each inspection when you're done, then delete it to free space.`}catch{}
 }
 
@@ -806,7 +807,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetSlot&&camv.hidden)close
   navigator.storage?.persist?.().catch(()=>{});
   go(view.name==='insp'&&insps.has(view.id)?view:{name:'home'});
 })();
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 }
 </script>
 </body>
