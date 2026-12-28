@@ -167,6 +167,12 @@ body.vopen{overflow:hidden}
 .shot img{cursor:zoom-in}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#141210;color:#fff;padding:12px 18px;border-radius:12px;z-index:30;font-size:15px;max-width:90vw}
 .toast[hidden]{display:none}
+.ev{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.ev h3{font-size:18px;margin-bottom:10px}
+.ev .evf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ev select{background:var(--bg)}
+.ev select:disabled{opacity:.45}
+@media(max-width:700px){.ev .evf{grid-template-columns:minmax(0,1fr)}}
 .note{font-size:14px;color:var(--mute);margin:12px 0 0}
 .big{font-size:18px;margin:0 0 14px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
@@ -212,6 +218,13 @@ const app=$('#app'),hdr=$('#hdr'),ov=$('#ov'),sheet=$('#sheet');
 /* ---------- checklist definitions ---------- */
 const VIEWSEC='View and Impact to Value/Marketability';
 const IMPACTS=['Beneficial','Neutral','Adverse'];
+// Kitchen and bath evaluation: Appraise-It's own lists, same wording as the URAR 3.6 form's Report Photos drop-downs
+const EVAL=[
+ ['upd','Update Status',['Fully Updated','Partially Updated','Not Updated']],
+ ['when','Time Frame',['Less than 1 year','1-5 years','5-10 years','10 or more years']],
+ ['cond','Condition Status',['New or Like New','Typical Wear and Tear','Damaged and Functional','Damaged and Nonfunctional']]
+];
+const BATHS_OVERALL=['Not Updated','Moderately Updated','Significantly Updated','Fully Updated'];
 const SECTIONS=['Exterior','Site','Interior','Detectors & safety','Vehicle storage','Amenities',VIEWSEC,'Comparables','Other'];
 const DEFAULT=[
  ['Exterior',['Dwelling Front','Dwelling Rear','Side View - Left','Side View - Right']],
@@ -512,6 +525,39 @@ function counts(d){
   for(const s of d.slots){if(s.na||s.sec==='Other')continue;need++;if(slotPhotos(s.id).length)done++}
   return {need,done};
 }
+/* ---------- kitchen and bath evaluation ---------- */
+// every kitchen and bath box that is not N/A, kitchens first; two boxes with the same label are numbered
+function evalRooms(d){
+  const rs=d.slots.filter(s=>s.sec==='Interior'&&!s.na&&/kitchen|bath/i.test(s.label));
+  rs.sort((a,b)=>/kitchen/i.test(b.label)-/kitchen/i.test(a.label));
+  return rs.map(s=>{const same=rs.filter(x=>x.label===s.label);return {s,name:s.label+(same.length>1?` #${same.indexOf(s)+1}`:'')}});
+}
+const evalDone=s=>!!(s.ev?.upd&&s.ev.cond&&(s.ev.upd==='Not Updated'||s.ev.when));
+function evalLabel(d){const rs=evalRooms(d),n=rs.filter(r=>evalDone(r.s)).length;return 'Kitchen & Baths'+(n?` ${n===rs.length?'✓':n+'/'+rs.length}`:'')}
+const evalSel=(id,k,lab,opts,val,off)=>`<label class="f">${lab}<select data-ev="${k}" data-evslot="${esc(id)}"${off?' disabled':''}><option value="">Select…</option>${opts.map(o=>`<option${o===val?' selected':''}>${o}</option>`).join('')}</select></label>`;
+function setEval(el){
+  const d=insps.get(view.id),k=el.dataset.ev;
+  if(k==='overall')d.bathsOverall=el.value;
+  else{
+    const s=d.slots.find(x=>x.id===el.dataset.evslot);if(!s)return;
+    s.ev={...s.ev,[k]:el.value};
+    if(k==='upd'){   // no time frame when it was not updated
+      const w=el.closest('.ev').querySelector('[data-ev=when]');w.disabled=el.value==='Not Updated';
+      if(w.disabled){w.value='';s.ev.when=''}
+    }
+  }
+  d.exported=0;saveInsp(view.id);
+  const b=$('#evbtn');if(b)b.textContent=evalLabel(d);
+}
+function evalNotes(d){
+  const out=[];
+  for(const {s,name} of evalRooms(d)){
+    const f=EVAL.filter(([k])=>s.ev?.[k]);
+    if(f.length)out.push('',name,...f.map(([k,lab])=>`  ${lab}: ${s.ev[k]}`));
+  }
+  if(d.bathsOverall)out.push('','Overall Update Status for Bathrooms: '+d.bathsOverall);
+  return out.length?['','KITCHEN AND BATHROOMS',...out.slice(1)]:[];
+}
 function renderInsp(){
   const d=insps.get(view.id);
   hdr.innerHTML=`<button class="back" id="home">‹ All</button><h1>${esc(d.address)}</h1><span class="sync">${photos.size} photo${photos.size==1?'':'s'}</span>`;
@@ -536,6 +582,7 @@ function renderInsp(){
       <button class="btn ghost small" data-act="sort">Sort photos</button>
       <button class="btn ghost small" id="campref" title="Auto-save keeps the camera open and saves every shot; iPad camera asks Use Photo each time">Camera: ${camPref()==='live'?'Auto-save':'iPad'}</button>
       <button class="btn small" data-act="export">Export zip</button>
+      <button class="btn ghost small" id="evbtn" data-act="eval">${evalLabel(d)}</button>
       <button class="btn ghost small" data-act="info">Details</button>
     </div>
   </div></div>
@@ -580,6 +627,13 @@ function renderSheet(){
     sheet.innerHTML=`${head(s?'Rename box':'Add a box to '+esc(arg))}
     <label class="f" style="margin-bottom:14px">Label<input type="text" id="c-lb" value="${esc(s?.label||'')}" autocomplete="off"></label>
     <div class="acts">${s?'<button class="btn" data-act="rename-save">Save</button>':'<button class="btn" data-act="custom-shoot">Add and take photo</button><button class="btn ghost" data-act="custom-only">Add box only</button>'}</div>`;
+  }else if(kind==='eval'){
+    const rs=evalRooms(d);
+    sheet.innerHTML=`${head('Kitchen and bathrooms')}
+    ${rs.map(({s,name})=>`<div class="ev"><h3>${esc(name)}</h3><div class="evf">${EVAL.map(([k,lab,opts])=>evalSel(s.id,k,lab,opts,s.ev?.[k],k==='when'&&s.ev?.upd==='Not Updated')).join('')}</div></div>`).join('')||'<p class="big">No kitchen or bath boxes. Add them with the room counters in the Interior section.</p>'}
+    ${rs.some(r=>/bath/i.test(r.s.label))?`<div class="ev"><h3>All bathrooms</h3>${evalSel('','overall','Overall Update Status for Bathrooms',BATHS_OVERALL,d.bathsOverall)}</div>`:''}
+    <div class="acts"><button class="btn" data-act="close">Done</button></div>
+    <p class="note">Choices save as you pick them and go in Inspection notes.txt in the exported zip.</p>`;
   }else if(kind==='info'){
     sheet.innerHTML=`${head('Inspection details')}
     <div class="form2"><label class="f">Subject address<input type="text" id="i-addr" value="${esc(d.address)}"></label>
@@ -629,9 +683,10 @@ async function startExport(){
     const ps=slotPhotos(s.id);
     ps.forEach((p,i)=>{const base=clean(s.label)+(ps.length>1?` (${i+1})`:'');let f=base+'.jpg',k=2;while(used.has(f.toLowerCase()))f=`${base} (${k++}).jpg`;used.add(f.toLowerCase());entries.push({name:f,blob:p.blob,date:new Date(p.taken)})});
   }
-  if(!entries.length)return toast('No photos yet.');
+  const notes=[...(d.viewImpact?['View - Impact to Value/Marketability: '+d.viewImpact]:[]),...evalNotes(d)];
+  if(!entries.length&&!notes.length)return toast('No photos yet.');
   const count=entries.length;
-  if(d.viewImpact)entries.push({name:'Inspection notes.txt',blob:new Blob([`${d.address}${d.order?'\r\nOrder '+d.order:''}\r\nView - Impact to Value/Marketability: ${d.viewImpact}\r\n`]),date:new Date()});
+  if(notes.length)entries.push({name:'Inspection notes.txt',blob:new Blob([[d.address,...(d.order?['Order '+d.order]:[]),...notes,''].join('\r\n')]),date:new Date()});
   exportFile=null;openSheet('export',{count,n:0});
   try{
     const blob=await buildZip(entries,n=>{if(sheetSlot?.kind==='export'){sheetSlot.arg.n=n;if(n%5==0||n==entries.length)renderSheet()}});
@@ -655,6 +710,7 @@ document.addEventListener('submit',e=>{
   if(e.target.id!=='newf')return;e.preventDefault();
   const a=$('#n-addr').value.trim();if(a)newInspection(a,$('#n-ord').value.trim());
 });
+document.addEventListener('change',e=>{if(e.target.dataset?.ev)setEval(e.target)});
 const delArm=new Set();
 function arm(b,key,label,orig){if(delArm.has(key))return true;delArm.add(key);b.classList.add('sure');b.textContent=label;setTimeout(()=>{delArm.delete(key);if(b.isConnected){b.classList.remove('sure');b.textContent=orig}},4000);return false}
 document.addEventListener('click',async e=>{
@@ -702,6 +758,7 @@ document.addEventListener('click',async e=>{
     case 'viewall':return openViewer();
     case 'sort':{const i=$('#sortin');i.value='';return i.click()}
     case 'share':return shareExport();
+    case 'eval':return openSheet('eval');
     case 'info':return openSheet('info');
     case 'room':return openSheet('room');
     case 'comp':{const n=d.slots.filter(s=>s.sec==='Comparables').length+1;const s=addSlot('Comparables','Comparable #'+n);refresh();return shoot(s.id)}
