@@ -195,7 +195,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const app=$('#app'),hdr=$('#hdr'),ov=$('#ov'),sheet=$('#sheet');
 
 /* ---------- checklist definitions ---------- */
-const APPVER=11;   // shown on the home screen; keep equal to VERSION in sw.js
+const APPVER=12;   // shown on the home screen; keep equal to VERSION in sw.js
 const VIEWSEC='View and Impact to Value/Marketability';
 const IMPACTS=['Beneficial','Neutral','Adverse'];
 // Kitchen and bath evaluation: Appraise-It's own lists, same wording as the URAR 3.6 form's Report Photos drop-downs
@@ -218,7 +218,6 @@ const DEFAULT=[
  ['Vehicle storage',['Level 1 - Garage','Level 1 - Driveway']],
  ['Amenities',['Level 1 - Fence','Level 1 - Patio','Level 1 - Porch','Level 1 - Indoor Fireplace','Level 1 - Pool']],
  [VIEWSEC,['Level 1 - View']],
- ['Comparables',['Comparable #1','Comparable #2','Comparable #3','Comparable #4','Comparable #5','Comparable #6']],
  ['Other',['Level 1 - Attic','Basement','Additional Interior','Additional Exhibit']]
 ];
 const ROOMLAB={bed:'Bedroom',bath:'Bath - Full',half:'Bath - Half',den:'Den',office:'Office',laundry:'Laundry',bonus:'Bonus Room',kitchen:'Kitchen',family:'Family Room',living:'Living Room',dining:'Dining Room',smoke:'Smoke Detector',co:'CO Detector',combo:'Combo Smoke and CO Detector',wh:'Water Heater Strapping',attic:'Attic',basement:'Basement',garage:'Garage',drive:'Driveway',fire:'Indoor Fireplace',patio:'Patio',porch:'Porch',fence:'Fence',pool:'Pool',balcony:'Balcony',deck:'Deck',shed:'Shed',gazebo:'Gazebo',view:'View'};
@@ -336,7 +335,7 @@ function renderSort(){
   if(cur&&!cur.url)cur.url=URL.createObjectURL(cur.file);
   const last=sortLast&&d.slots.find(s=>s.id===sortLast);
   const boxes=SECTIONS.map(sec=>{
-    const ss=d.slots.filter(s=>s.sec===sec&&!s.na);if(!ss.length)return '';
+    const ss=liveSlots(d).filter(s=>s.sec===sec&&!s.na);if(!ss.length)return '';
     return `<h3>${esc(sec)}</h3><div class="sbx">${ss.map(s=>{const n=slotPhotos(s.id).length;return `<button data-sortto="${esc(s.id)}" class="${n?'has':''}${s.id===sortLast?' last':''}"><span>${esc(s.label)}</span>${n?`<i>✓ ${n}</i>`:''}</button>`}).join('')}</div>`;
   }).join('');
   srt.innerHTML=cur?`
@@ -471,9 +470,11 @@ async function renderHome(){
   try{const e=await navigator.storage?.estimate?.();if(e&&$('#store'))$('#store').textContent=`Photos on this iPad use ${mb(e.usage||0)}. Export each inspection when you're done, then delete it to free space.`}catch{}
 }
 
+// comps are shot outside the app; a comp box from before version 12 stays only if it holds a photo
+const liveSlots=d=>d.slots.filter(s=>s.sec!=='Comparables'||slotPhotos(s.id).length);
 function counts(d){
   let need=0,done=0;
-  for(const s of d.slots){if(s.na||(s.sec==='Other'&&!isAttic(s)))continue;need++;if(slotPhotos(s.id).length)done++}
+  for(const s of liveSlots(d)){if(s.na||(s.sec==='Other'&&!isAttic(s)))continue;need++;if(slotPhotos(s.id).length)done++}
   return {need,done};
 }
 /* ---------- kitchen and bath evaluation ---------- */
@@ -538,9 +539,10 @@ function renderInsp(){
   hdr.innerHTML=`<button class="back" id="home">‹ All</button><h1>${esc(d.address)}</h1><span class="sync">${photos.size} photo${photos.size==1?'':'s'}</span>`;
   const {need,done}=counts(d);
   const secs=SECTIONS.map(sec=>{
-    const ss=d.slots.filter(s=>s.sec===sec);
+    const ss=liveSlots(d).filter(s=>s.sec===sec);
+    if(sec==='Comparables'&&!ss.length)return '';
     const add=sec==='Interior'?`<button class="tile add" data-act="room">+ Add room</button>`:
-              sec==='Comparables'?`<button class="tile add" data-act="comp">+ Add comp</button>`:
+              sec==='Comparables'?'':
               `<button class="tile add" data-act="custom" data-sec="${esc(sec)}">+ Add box</button>`;
     const got=ss.filter(s=>!s.na&&slotPhotos(s.id).length).length,live=ss.filter(s=>!s.na).length;
     // room and feature types down the side, levels across the top
@@ -752,7 +754,6 @@ document.addEventListener('click',async e=>{
     case 'floor-add':{if(floorRows(d).some(f=>!f.type))return toast('Pick the type for the empty row first.');d.floors=[...floorRows(d),{type:'',cond:''}];saveFloors(d);return renderSheet()}
     case 'info':return openSheet('info');
     case 'room':return openSheet('room');
-    case 'comp':{const n=d.slots.filter(s=>s.sec==='Comparables').length+1;const s=addSlot('Comparables','Comparable #'+n);refresh();return shoot(s.id)}
     case 'custom':return openSheet('custom',b.dataset.sec);
     case 'shoot':return shoot(sheetSlot.arg);
     case 'pick':return shoot(sheetSlot.arg,true);
