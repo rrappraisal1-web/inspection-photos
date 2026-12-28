@@ -77,13 +77,13 @@ section.sec h2 span{font-size:15px;color:var(--mute);font-weight:500}
 .tile.na{opacity:.45;border-style:solid}
 .tile.na .lb{text-decoration:line-through}
 .tile.add{border-style:solid;border-color:var(--ink);background:transparent;justify-content:center;align-items:center;text-align:center;font-weight:700;font-size:15px}
-.cnts{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));align-items:center;gap:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.cnts{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));align-items:center;gap:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px}
 .cnts .ch{font-size:14px;color:var(--mute);text-align:center}
 .cnts>b{padding-right:6px}
 .cnts .cdiv{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px;margin-top:4px;font-size:14px;color:var(--mute)}
 .stp{display:flex;align-items:center;justify-content:center;gap:6px}
 .stp .sl{display:none;color:var(--mute);font-size:15px;flex:1}
-@media(max-width:700px){.cnts{grid-template-columns:minmax(0,1fr)}.cnts .ch,.cnts>span:first-child{display:none}.cnts>b{margin-top:8px}.stp{justify-content:flex-start}.stp .sl{display:block}}
+@media(max-width:700px){.cnts{grid-template-columns:minmax(0,1fr)}.cnts .ch,.cnts .nolv,.cnts>span:first-child{display:none}.cnts>b{margin-top:8px}.stp{justify-content:flex-start}.stp .sl{display:block}}
 .stp button{width:44px;height:44px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);font-size:22px;font-weight:700;line-height:1}
 .stp button[disabled]{opacity:.35}
 .stp output{min-width:22px;text-align:center;font-size:20px;font-weight:700}
@@ -194,7 +194,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const app=$('#app'),hdr=$('#hdr'),ov=$('#ov'),sheet=$('#sheet');
 
 /* ---------- checklist definitions ---------- */
-const APPVER=9;   // shown on the home screen; keep equal to VERSION in sw.js
+const APPVER=10;   // shown on the home screen; keep equal to VERSION in sw.js
 const VIEWSEC='View and Impact to Value/Marketability';
 const IMPACTS=['Beneficial','Neutral','Adverse'];
 // Kitchen and bath evaluation: Appraise-It's own lists, same wording as the URAR 3.6 form's Report Photos drop-downs
@@ -213,20 +213,23 @@ const DEFAULT=[
  ['Exterior',['Dwelling Front','Dwelling Rear','Side View - Left','Side View - Right']],
  ['Site',['Property Access (Street Scene)','Street Scene - Opposite']],
  ['Interior',['Level 1 - Living Room','Level 1 - Kitchen','Level 1 - Dining Room','Level 1 - Family Room','Level 1 - Bedroom','Level 1 - Bath - Full']],
- ['Detectors & safety',['Level 1 - Smoke Detector','Level 1 - CO Detector','Level 1 - Combo Smoke and CO Detector','Level 1 - Water Heater Strapping','Level 1 - Attic']],
+ ['Detectors & safety',['Level 1 - Smoke Detector','Level 1 - CO Detector','Level 1 - Combo Smoke and CO Detector','Level 1 - Water Heater Strapping']],
  ['Vehicle storage',['Level 1 - Garage','Level 1 - Driveway']],
  ['Amenities',['Level 1 - Fence','Level 1 - Patio','Level 1 - Porch','Level 1 - Indoor Fireplace','Level 1 - Pool']],
  [VIEWSEC,['Level 1 - View']],
  ['Comparables',['Comparable #1','Comparable #2','Comparable #3','Comparable #4','Comparable #5','Comparable #6']],
- ['Other',['Additional Interior','Additional Exhibit']]
+ ['Other',['Level 1 - Attic','Basement','Additional Interior','Additional Exhibit']]
 ];
-const ROOMLAB={bed:'Bedroom',bath:'Bath - Full',half:'Bath - Half',den:'Den',office:'Office',laundry:'Laundry',bonus:'Bonus Room',kitchen:'Kitchen',family:'Family Room',living:'Living Room',dining:'Dining Room',smoke:'Smoke Detector',co:'CO Detector',combo:'Combo Smoke and CO Detector',wh:'Water Heater Strapping',attic:'Attic',garage:'Garage',drive:'Driveway',fire:'Indoor Fireplace',patio:'Patio',porch:'Porch',fence:'Fence',pool:'Pool',balcony:'Balcony',deck:'Deck',shed:'Shed',gazebo:'Gazebo',view:'View'};
-const SEC_OF={smoke:'Detectors & safety',co:'Detectors & safety',combo:'Detectors & safety',wh:'Detectors & safety',attic:'Detectors & safety',garage:'Vehicle storage',drive:'Vehicle storage',fire:'Amenities',patio:'Amenities',porch:'Amenities',fence:'Amenities',pool:'Amenities',balcony:'Amenities',deck:'Amenities',shed:'Amenities',gazebo:'Amenities',view:VIEWSEC};
-const CNT_LEVELS=['Level 1','Level 2','Level 3','Basement'];   // also the order the rooms are kept in
-const labOf=(lv,k)=>`${lv} - ${ROOMLAB[k]}`;
+const ROOMLAB={bed:'Bedroom',bath:'Bath - Full',half:'Bath - Half',den:'Den',office:'Office',laundry:'Laundry',bonus:'Bonus Room',kitchen:'Kitchen',family:'Family Room',living:'Living Room',dining:'Dining Room',smoke:'Smoke Detector',co:'CO Detector',combo:'Combo Smoke and CO Detector',wh:'Water Heater Strapping',attic:'Attic',basement:'Basement',garage:'Garage',drive:'Driveway',fire:'Indoor Fireplace',patio:'Patio',porch:'Porch',fence:'Fence',pool:'Pool',balcony:'Balcony',deck:'Deck',shed:'Shed',gazebo:'Gazebo',view:'View'};
+const SEC_OF={smoke:'Detectors & safety',co:'Detectors & safety',combo:'Detectors & safety',wh:'Detectors & safety',attic:'Other',basement:'Other',garage:'Vehicle storage',drive:'Vehicle storage',fire:'Amenities',patio:'Amenities',porch:'Amenities',fence:'Amenities',pool:'Amenities',balcony:'Amenities',deck:'Amenities',shed:'Amenities',gazebo:'Amenities',view:VIEWSEC};
+const CNT_LEVELS=['Level 1','Level 2','Level 3'];   // also the order the rooms are kept in
+const labOf=(lv,k)=>k==='basement'?'Basement':`${lv} - ${ROOMLAB[k]}`;   // the basement has one count, no level
+const isAttic=s=>/ - Attic$/.test(s.label);
+// inspections started before version 10 kept Attic in Detectors & safety
+const fixSecs=d=>{for(const s of d.slots||[])if(s.sec==='Detectors & safety'&&isAttic(s))s.sec='Other';return d};
 const lvRank=label=>CNT_LEVELS.findIndex(l=>label.startsWith(l+' - '));
-const COUNTS=[['living','Living rooms'],['kitchen','Kitchens'],['dining','Dining rooms'],['family','Family rooms'],['bed','Bedrooms'],['bath','Full baths'],['half','Half baths'],['den','Dens'],['office','Offices'],['laundry','Laundry'],['bonus','Bonus rooms'],['smoke','Smoke detectors'],['co','CO detectors'],['combo','Combo detectors'],['wh','Water heaters'],['attic','Attics'],['garage','Garages'],['drive','Driveways'],['fire','Fireplaces'],['patio','Patios'],['porch','Porches'],['fence','Fences'],['pool','Pools'],['balcony','Balconies'],['deck','Decks'],['shed','Sheds'],['gazebo','Gazebos'],['view','Views']];
-const LEVELS=CNT_LEVELS;
+const COUNTS=[['living','Living rooms'],['kitchen','Kitchens'],['dining','Dining rooms'],['family','Family rooms'],['bed','Bedrooms'],['bath','Full baths'],['half','Half baths'],['den','Dens'],['office','Offices'],['laundry','Laundry'],['bonus','Bonus rooms'],['smoke','Smoke detectors'],['co','CO detectors'],['combo','Combo detectors'],['wh','Water heaters'],['garage','Garages'],['drive','Driveways'],['fire','Fireplaces'],['patio','Patios'],['porch','Porches'],['fence','Fences'],['pool','Pools'],['balcony','Balconies'],['deck','Decks'],['shed','Sheds'],['gazebo','Gazebos'],['view','Views'],['attic','Attics'],['basement','Basements']];
+const LEVELS=[...CNT_LEVELS,'Basement'];   // Add room still offers Basement
 const ROOMS=['Bedroom','Bath - Full','Bath - Half','Bath - 3/4','Living Room','Kitchen','Dining Room','Family Room','Den','Office','Loft','Bonus Room','Laundry','Hallway','Other Room'];
 const ICON='<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>';
 
@@ -465,7 +468,7 @@ async function renderHome(){
 
 function counts(d){
   let need=0,done=0;
-  for(const s of d.slots){if(s.na||s.sec==='Other')continue;need++;if(slotPhotos(s.id).length)done++}
+  for(const s of d.slots){if(s.na||(s.sec==='Other'&&!isAttic(s)))continue;need++;if(slotPhotos(s.id).length)done++}
   return {need,done};
 }
 /* ---------- kitchen and bath evaluation ---------- */
@@ -536,7 +539,7 @@ function renderInsp(){
               `<button class="tile add" data-act="custom" data-sec="${esc(sec)}">+ Add box</button>`;
     const got=ss.filter(s=>!s.na&&slotPhotos(s.id).length).length,live=ss.filter(s=>!s.na).length;
     // room and feature types down the side, levels across the top
-    const cnt=sec==='Interior'?`<div class="cnts"><span></span>${CNT_LEVELS.map(lv=>`<span class="ch">${lv}</span>`).join('')}${COUNTS.map(([k,lab],i)=>`${SEC_OF[k]&&SEC_OF[k]!==SEC_OF[COUNTS[i-1]?.[0]]?`<span class="cdiv">These boxes go in ${esc(SEC_OF[k])}</span>`:''}<b>${lab}</b>${CNT_LEVELS.map(lv=>{const n=d.slots.filter(s=>s.label===labOf(lv,k)).length;return `<span class="stp"><span class="sl">${lv}</span><button data-cnt="${k}" data-lv="${lv}" data-d="-1" aria-label="Fewer ${lv} ${lab.toLowerCase()}"${n?'':' disabled'}>−</button><output>${n}</output><button data-cnt="${k}" data-lv="${lv}" data-d="1" aria-label="More ${lv} ${lab.toLowerCase()}">+</button></span>`}).join('')}`).join('')}</div>`:'';
+    const cnt=sec==='Interior'?`<div class="cnts"><span></span>${CNT_LEVELS.map(lv=>`<span class="ch">${lv}</span>`).join('')}${COUNTS.map(([k,lab],i)=>`${SEC_OF[k]&&SEC_OF[k]!==SEC_OF[COUNTS[i-1]?.[0]]?`<span class="cdiv">These boxes go in ${esc(SEC_OF[k])}</span>`:''}<b>${lab}</b>${CNT_LEVELS.map((lv,li)=>{const bsm=k==='basement';if(bsm&&li)return '<span class="nolv"></span>';const ln=bsm?'':lv+' ',n=d.slots.filter(s=>s.label===labOf(lv,k)).length;return `<span class="stp"><span class="sl">${bsm?'Count':lv}</span><button data-cnt="${k}" data-lv="${lv}" data-d="-1" aria-label="Fewer ${ln}${lab.toLowerCase()}"${n?'':' disabled'}>−</button><output>${n}</output><button data-cnt="${k}" data-lv="${lv}" data-d="1" aria-label="More ${ln}${lab.toLowerCase()}">+</button></span>`}).join('')}`).join('')}</div>`:'';
     const imp=sec===VIEWSEC?`<div class="imp" role="group" aria-label="Impact to value or marketability"><b>Impact to Value/Marketability</b>${IMPACTS.map(v=>`<button data-impact="${v}" aria-pressed="${d.viewImpact===v}"${d.viewImpact===v?' class="on"':''}>${v}</button>`).join('')}</div>`:'';
     return `<section class="sec wrap"><h2>${esc(sec)} <span>${got} of ${live}</span></h2>${cnt}${imp}<div class="grid">${ss.map(tile).join('')}${add}</div></section>`;
   }).join('');
@@ -767,7 +770,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetSlot)closeSheet()});
 (async()=>{
   try{
     idb=await idbOpen();
-    for(const d of await tx('insps','readonly',s=>s.getAll()))insps.set(d.id,d);
+    for(const d of await tx('insps','readonly',s=>s.getAll()))insps.set(d.id,fixSecs(d));
   }catch(e){app.innerHTML='<p class="wrap empty">This browser cannot store photos (private browsing?). Open the app from the Home Screen or a normal Safari tab.</p>';return}
   navigator.storage?.persist?.().catch(()=>{});
   go(view.name==='insp'&&insps.has(view.id)?view:{name:'home'});
