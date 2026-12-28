@@ -172,7 +172,13 @@ body.vopen{overflow:hidden}
 .ev .evf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .ev select{background:var(--bg)}
 .ev select:disabled{opacity:.45}
-@media(max-width:700px){.ev .evf{grid-template-columns:minmax(0,1fr)}}
+.ev .evp{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+.ev .evp .evf{grid-template-columns:minmax(0,1fr)}
+.evpic{position:relative;min-height:220px;border-radius:10px;overflow:hidden;background:var(--shade)}
+.evpic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;cursor:zoom-in}
+.evpic span{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.65);color:#fff;border-radius:20px;font-size:13px;font-weight:700;padding:2px 10px;pointer-events:none}
+.evpic button{position:absolute;inset:0;width:100%;border:2px dashed var(--line);border-radius:10px;background:none;color:var(--mute);display:grid;place-content:center;justify-items:center;gap:6px;font-size:15px}
+@media(max-width:700px){.ev .evf,.ev .evp{grid-template-columns:minmax(0,1fr)}}
 .note{font-size:14px;color:var(--mute);margin:12px 0 0}
 .big{font-size:18px;margin:0 0 14px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
@@ -535,6 +541,11 @@ function evalRooms(d){
 const evalDone=s=>!!(s.ev?.upd&&s.ev.cond&&(s.ev.upd==='Not Updated'||s.ev.when));
 function evalLabel(d){const rs=evalRooms(d),n=rs.filter(r=>evalDone(r.s)).length;return 'Kitchen & Baths'+(n?` ${n===rs.length?'✓':n+'/'+rs.length}`:'')}
 const evalSel=(id,k,lab,opts,val,off)=>`<label class="f">${lab}<select data-ev="${k}" data-evslot="${esc(id)}"${off?' disabled':''}><option value="">Select…</option>${opts.map(o=>`<option${o===val?' selected':''}>${o}</option>`).join('')}</select></label>`;
+// the bathroom's own inspection photo (tap for full screen), or a button to take it
+function evalPic(s,name){
+  const ps=slotPhotos(s.id);
+  return `<div class="evpic">${ps.length?`<img src="${ps[0].url}" data-view="${esc(ps[0].id)}" alt="${esc(name)}">${ps.length>1?`<span>1 of ${ps.length}</span>`:''}`:`<button data-evshoot="${esc(s.id)}">${ICON}Take photo</button>`}</div>`;
+}
 function setEval(el){
   const d=insps.get(view.id),k=el.dataset.ev;
   if(k==='overall')d.bathsOverall=el.value;
@@ -630,7 +641,7 @@ function renderSheet(){
   }else if(kind==='eval'){
     const rs=evalRooms(d);
     sheet.innerHTML=`${head('Kitchen and bathrooms')}
-    ${rs.map(({s,name})=>`<div class="ev"><h3>${esc(name)}</h3><div class="evf">${EVAL.map(([k,lab,opts])=>evalSel(s.id,k,lab,opts,s.ev?.[k],k==='when'&&s.ev?.upd==='Not Updated')).join('')}</div></div>`).join('')||'<p class="big">No kitchen or bath boxes. Add them with the room counters in the Interior section.</p>'}
+    ${rs.map(({s,name})=>{const f=`<div class="evf">${EVAL.map(([k,lab,opts])=>evalSel(s.id,k,lab,opts,s.ev?.[k],k==='when'&&s.ev?.upd==='Not Updated')).join('')}</div>`;return `<div class="ev"><h3>${esc(name)}</h3>${/bath/i.test(s.label)?`<div class="evp">${evalPic(s,name)}${f}</div>`:f}</div>`}).join('')||'<p class="big">No kitchen or bath boxes. Add them with the room counters in the Interior section.</p>'}
     ${rs.some(r=>/bath/i.test(r.s.label))?`<div class="ev"><h3>All bathrooms</h3>${evalSel('','overall','Overall Update Status for Bathrooms',BATHS_OVERALL,d.bathsOverall)}</div>`:''}
     <div class="acts"><button class="btn" data-act="close">Done</button></div>
     <p class="note">Choices save as you pick them and go in Inspection notes.txt in the exported zip.</p>`;
@@ -744,6 +755,7 @@ document.addEventListener('click',async e=>{
     if(!s.na&&!slotPhotos(s.id).length)return shoot(s.id);
     return openSheet('slot',s.id);
   }
+  if(b.dataset.evshoot)return shoot(b.dataset.evshoot);
   if(b.dataset.del){
     const id=b.dataset.del;if(!arm(b,id,'Tap again to delete','Delete photo'))return;
     const p=photos.get(id);if(!p)return;
