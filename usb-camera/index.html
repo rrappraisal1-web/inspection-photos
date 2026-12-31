@@ -41,13 +41,15 @@ button,select,input{font:inherit;color:inherit}
 <div id="stage"><video id="v" playsinline muted autoplay></video>
 <svg id="gl" hidden style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" viewBox="0 0 3 3" preserveAspectRatio="none"><path d="M1 0V3M2 0V3M0 1H3M0 2H3" stroke="#fff9" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
 <div id="info" hidden></div><div id="rec" hidden></div><div id="flash"></div>
-<div id="msg"><h1 id="mh">USB Camera</h1><p id="mp">Plug the camera into the iPad, then tap Start. Tap Allow when asked to use the camera.</p><button class="b" id="start">Start</button><p id="ver">Version 2</p></div>
+<div id="msg"><h1 id="mh">USB Camera</h1><p id="mp">Plug the camera into the iPad, then tap Start. Tap Allow when asked to use the camera.</p><button class="b" id="start">Start</button><p id="ver">Version 3</p></div>
 <div id="toast" role="status" hidden></div></div>
 <div class="bar foot"><input id="name" placeholder="Photo name, like Attic" aria-label="Photo name" autocomplete="off"><button class="b" id="shot" disabled>Take photo</button>
 <button class="b" id="vid" disabled>Record</button><button class="b" id="big">Big view</button><button class="b" id="open">Photos (0)</button></div></div>
 <div id="gal" hidden><div class="bar"><button class="b" id="close">Back to camera</button><span class="sp"></span><button class="b" id="all">Select all</button><button class="b on" id="save">Save</button><button class="b" id="del">Delete</button></div>
 <div id="gmsg">Tap the ones you want. Save opens the share screen, where you can choose Save to Photos, Mail or Files.</div><div id="grid"></div></div>
 <script>
+/* opened from Inspection Photos: every shot goes in that inspection's Comps box, not in this app's own list */
+let IN=null;try{if(parent!==window)IN=parent.inspUsb||null}catch(e){}let pend=0;
 const $=i=>document.getElementById(i),v=$('v');let stream=null,rot=0,mir=false,zoom=1,recd=null,t0=0,tick=0,items=[],sel=new Set(),wantId='',starting=false,started=false,armed=0,toastT=0,lock=null;
 const store={get(k,d){try{return localStorage.getItem('uc_'+k)??d}catch(e){return d}},set(k,x){try{localStorage.setItem('uc_'+k,x)}catch(e){}}};
 const BUILTIN=/front|back|rear|ultra|telephoto|facetime|desk view|dual|triple|true ?depth/i;
@@ -57,10 +59,11 @@ function say(h,p,b){$('mh').textContent=h;$('mp').textContent=p;$('start').textC
 /* ---- saved photos stay in the browser until deleted */
 const dbp=new Promise(r=>{try{const q=indexedDB.open('usbcam',1);q.onupgradeneeded=()=>q.result.createObjectStore('p',{keyPath:'id'});q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
 async function dbdo(mode,f){const db=await dbp;if(!db)return null;return new Promise(r=>{try{const t=db.transaction('p',mode),q=f(t.objectStore('p'));t.oncomplete=()=>r(q&&q.result!==undefined?q.result:true);t.onerror=t.onabort=()=>r(null)}catch(e){r(null)}})}
-async function keep(blob,ext){const base=($('name').value.trim()||'USB photo').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'USB photo';
+async function keep(blob,ext){if(IN){const ok=await IN.save(blob);count();if(ok){toast((ext==='jpg'?'Photo':'Video')+' saved in Comps',1800);return}}
+ const base=($('name').value.trim()||'USB photo').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'USB photo';
  const n=items.filter(i=>i.base===base).reduce((m,i)=>Math.max(m,i.n),0)+1,it={id:Date.now()+Math.random(),base,n,ext,type:blob.type,blob};
- const ok=await dbdo('readwrite',s=>s.put(it));items.push(it);count();toast((ext==='jpg'?'Photo':'Video')+' taken: '+title(it)+(ok?'':'. Save it now: this iPad would not store it.'),ok?1800:6000)}
-const title=i=>`${i.base} (${i.n})`;const count=()=>$('open').textContent=`Photos (${items.length})`;
+ const ok=await dbdo('readwrite',s=>s.put(it));items.push(it);count();toast((ext==='jpg'?'Photo':'Video')+' taken: '+title(it)+(ok?'':'. Save it now: this iPad would not store it.')+(IN?'. It could not go in the inspection. The iPad may be out of room.':''),ok&&!IN?1800:6000)}
+const title=i=>`${i.base} (${i.n})`;const count=()=>$('open').textContent=IN?`Done (${IN.count()})`:`Photos (${items.length})`;
 /* ---- camera */
 async function start(id){if(starting)return;starting=true;started=true;try{
  if(!navigator.mediaDevices?.getUserMedia){say('Camera not available','Open this page in Safari from its web address. It cannot use the camera when opened as a file.');return}
@@ -100,7 +103,7 @@ async function shoot(){if(busy||!v.videoWidth)return;if(!sharp){snap(v);return}
   window._burst={seen,top};if(top>=0)snap(best);}catch(e){snap(v)}finally{busy=false;$('shot').textContent='Take photo';$('shot').disabled=!stream}}
 function snap(src){const W=src.videoWidth||src.width,H=src.videoHeight||src.height;if(!W)return;const side=rot%180!==0,ow=side?H:W,oh=side?W:H,c=document.createElement('canvas');
  c.width=Math.round(ow/zoom);c.height=Math.round(oh/zoom);const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(rot*Math.PI/180);x.scale(mir?-1:1,1);x.drawImage(src,-W/2,-H/2);
- $('flash').style.opacity=.8;setTimeout(()=>$('flash').style.opacity=0,60);c.toBlob(b=>b?keep(b,'jpg'):toast('That photo did not work. Try again.'),'image/jpeg',.92)}
+ $('flash').style.opacity=.8;setTimeout(()=>$('flash').style.opacity=0,60);pend++;c.toBlob(async b=>{try{b?await keep(b,'jpg'):toast('That photo did not work. Try again.')}finally{pend--}},'image/jpeg',.92)}
 /* A lost piece inside an MP4 makes players stop there. Walk the file's sections; where one runs past the next, correct its size. */
 function mendMp4(u){const d=new DataView(u.buffer,u.byteOffset,u.byteLength),name=p=>String.fromCharCode(u[p+4],u[p+5],u[p+6],u[p+7]),known=/^(ftyp|styp|moov|moof|mdat|free|skip|sidx|mfra|wide|uuid)$/;let p=0,fixed=0;
  while(p+8<=u.length){if(!known.test(name(p)))return -1;let n=d.getUint32(p);if(n===1)n=d.getUint32(p+8)*4294967296+d.getUint32(p+12);else if(n===0)n=u.length-p;
@@ -111,8 +114,8 @@ async function finishVideo(b,type){const mp4=type.includes('mp4');let f=0;if(mp4
  await keep(b,mp4?'mp4':'webm');if(f)toast(f>0?'A small part of that video was lost, but the rest will play. Watch it before you leave.':'That video may be damaged. Watch it before you leave.',7000)}
 function record(){if(recd){recd.stop();return}const type=['video/mp4','video/webm'].find(t=>window.MediaRecorder?.isTypeSupported(t));if(!type){toast('This iPad cannot record video here.');return}
  const parts=[],r=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:8e6});recd=r;r.ondataavailable=e=>e.data.size&&parts.push(e.data);
- r.onstop=()=>{recd=null;clearInterval(tick);$('rec').hidden=true;$('vid').textContent='Record';$('vid').classList.remove('on');if(parts.length)finishVideo(new Blob(parts,{type}),type)};
- r.start();t0=Date.now();$('rec').hidden=false;$('vid').textContent='Stop';$('vid').classList.add('on');const f=()=>{const s=Math.floor((Date.now()-t0)/1000);$('rec').textContent=`REC ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};f();tick=setInterval(f,500);
+ r.onstop=()=>{recd=null;clearInterval(tick);$('rec').hidden=true;$('vid').textContent='Record';$('vid').classList.remove('on');(parts.length?finishVideo(new Blob(parts,{type}),type):Promise.resolve()).finally(()=>pend--)};
+ r.start();pend++;t0=Date.now();$('rec').hidden=false;$('vid').textContent='Stop';$('vid').classList.add('on');const f=()=>{const s=Math.floor((Date.now()-t0)/1000);$('rec').textContent=`REC ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};f();tick=setInterval(f,500);
  if(rot||mir||zoom>1)toast('Video records the camera\u2019s full picture, without rotate, mirror or zoom.',4000)}
 /* ---- saved list */
 let urls=[];function gallery(){urls.forEach(URL.revokeObjectURL);urls=[];const g=$('grid');g.textContent='';for(const i of [...items].reverse()){const b=document.createElement('button'),u=URL.createObjectURL(i.blob);urls.push(u);b.className='it'+(sel.has(i.id)?' sel':'');
@@ -124,12 +127,14 @@ $('save').onclick=async()=>{const fs=items.filter(i=>sel.has(i.id)).map(i=>new F
  for(const f of fs){const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),9000);await new Promise(r=>setTimeout(r,350))}$('gmsg').textContent='Downloaded.'};
 $('del').onclick=async()=>{if(!armed){armed=1;$('del').textContent=`Tap again to delete ${sel.size}`;return}const ids=[...sel];await dbdo('readwrite',s=>{ids.forEach(i=>s.delete(i))});items=items.filter(i=>!sel.has(i.id));sel.clear();count();gallery()};
 $('all').onclick=()=>{sel=sel.size===items.length?new Set():new Set(items.map(i=>i.id));gallery()};
-$('open').onclick=()=>{sel.clear();$('gal').hidden=false;gallery()};$('close').onclick=()=>$('gal').hidden=true;
+async function leave(){$('open').disabled=true;$('open').textContent='Saving\u2026';recd?.stop();while(pend||busy)await new Promise(r=>setTimeout(r,60));const i=IN;stop();i.done()}
+$('open').onclick=()=>{if(IN)return leave();sel.clear();$('gal').hidden=false;gallery()};$('close').onclick=()=>$('gal').hidden=true;
 $('start').onclick=()=>start(wantId);$('cam').onchange=e=>e.target.value&&start(e.target.value);$('res').onchange=()=>{store.set('res',$('res').value);if(stream)start(wantId)};
 $('rot').onclick=()=>{rot=(rot+90)%360;store.set('rot',rot);layout()};$('mir').onclick=()=>{mir=!mir;$('mir').classList.toggle('on',mir);store.set('mir',+mir);layout()};
 $('lines').onclick=()=>{const h=$('gl').hasAttribute('hidden');h?$('gl').removeAttribute('hidden'):$('gl').setAttribute('hidden','');$('lines').classList.toggle('on',h)};$('zoom').oninput=e=>{zoom=+e.target.value;layout()};
 $('shot').onclick=shoot;const shs=()=>{$('sharp').textContent='Sharpest: '+(sharp?'On':'Off');$('sharp').classList.toggle('on',sharp);$('sharp').setAttribute('aria-pressed',sharp)};shs();$('sharp').onclick=()=>{sharp=!sharp;store.set('sharp',+sharp);shs();toast(sharp?'Each photo takes about a second and keeps the sharpest picture.':'Photos are taken right away.',3200)};$('vid').onclick=record;$('big').onclick=()=>{const f=document.body.classList.toggle('full');$('big').textContent=f?'Show controls':'Big view';layout()};
 rot=+store.get('rot',0)||0;mir=store.get('mir','0')==='1';$('mir').classList.toggle('on',mir);const sr=store.get('res','1920x1080');if([...$('res').options].some(o=>o.value===sr))$('res').value=sr;$('cam').add(new Option('Camera',''));
 dbdo('readonly',s=>s.getAll()).then(r=>{if(Array.isArray(r)){items=[...r,...items];count()}});navigator.storage?.persist?.();
-if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(IN){$('name').hidden=true;$('ver').textContent='Saves to Comps for '+IN.where;$('open').classList.add('on');count();start()}
+if(!IN&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>

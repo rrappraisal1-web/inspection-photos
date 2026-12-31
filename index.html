@@ -165,6 +165,12 @@ body.vopen{overflow:hidden}
 .vw.zoomed .vnav,.vw.zoomed .vhint{display:none}
 .vhint{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;margin:0;font-size:13px;color:#bbb;text-shadow:0 1px 2px #000;pointer-events:none}
 .shot img{cursor:zoom-in}
+.shot video{width:100%;max-height:56vh;object-fit:contain;background:#000;border-radius:12px;display:block}
+.evpic video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile video{pointer-events:none}
+.usbv{position:fixed;inset:0;z-index:28;background:#0d1210}
+.usbv[hidden]{display:none}
+.usbv iframe{width:100%;height:100%;border:0;display:block}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#141210;color:#fff;padding:12px 18px;border-radius:12px;z-index:30;font-size:15px;max-width:90vw}
 .toast[hidden]{display:none}
 .ev{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
@@ -203,6 +209,7 @@ body.vopen{overflow:hidden}
   <p class="vhint">Swipe or use the arrows · tap the photo to zoom</p>
 </div>
 
+<div class="usbv" id="usbv" hidden role="dialog" aria-modal="true" aria-label="USB camera"></div>
 <div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden></div>
 
@@ -214,7 +221,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const app=$('#app'),hdr=$('#hdr'),ov=$('#ov'),sheet=$('#sheet');
 
 /* ---------- checklist definitions ---------- */
-const APPVER=13;   // shown on the home screen; keep equal to VERSION in sw.js
+const APPVER=14;   // shown on the home screen; keep equal to VERSION in sw.js
 const VIEWSEC='View and Impact to Value/Marketability';
 const IMPACTS=['Beneficial','Neutral','Adverse'];
 // Kitchen and bath evaluation: Appraise-It's own lists, same wording as the URAR 3.6 form's Report Photos drop-downs
@@ -234,6 +241,7 @@ const TYPES={sfr:['SFR','The standard house boxes.'],adu:['SFR + ADU','The house
 const UNIT_ROOMS=['Living Room','Kitchen','Bedroom','Bath - Full','Smoke Detector','CO Detector','Water Heater Strapping'];   // the preset, all on Level 1
 const UNIT_COUNTS=['living','kitchen','dining','family','bed','bath','half','laundry','smoke','co','combo','wh','garage','drive','fire','patio','porch','balcony'];
 const HINT={'Tags & data plate':'HUD tags are small metal plates on the outside, one per section. The data plate is a paper label inside, often in a kitchen cabinet, a bedroom closet or by the electrical panel.','Common amenities':'Remove or mark N/A anything the project does not have.'};
+const isComps=s=>!!s&&(s.usb||(s.sec==='Comparables'&&s.label==='Comps'));   // the one box for everything shot with the USB camera
 const isUnit=s=>/^(ADU|Unit [1-4])$/.test(s||'');
 const unitOf=l=>(/^(ADU|Unit [1-4]) - /.exec(l)||[])[1]||'';      // 'ADU - Level 2 - Den' -> 'ADU'
 const noUnit=l=>unitOf(l)?l.slice(unitOf(l).length+3):l;
@@ -247,6 +255,7 @@ const DEFAULT=[
  ['Vehicle storage',[]],
  ['Amenities',[]],
  [VIEWSEC,['Level 1 - View']],
+ ['Comparables',['Comps']],
  ['Other',['Additional Interior','Additional Exhibit']]
 ];
 // the boxes a property type starts with: [section, labels]
@@ -330,11 +339,14 @@ async function shrink(file,max=2400,q=.88){
     return {blob,w,h};
   }finally{URL.revokeObjectURL(u)}
 }
+const isVid=p=>/^video\//.test(p.blob.type);
+const extOf=p=>!isVid(p)?'.jpg':/webm/.test(p.blob.type)?'.webm':/quicktime/.test(p.blob.type)?'.mov':'.mp4';
+const pic=(p,at='',alt='',ctl=false)=>isVid(p)?`<video ${at} src="${p.url}#t=0.1" preload="metadata" playsinline ${ctl?'controls':'muted'} aria-label="${esc(alt||'Video')}"></video>`:`<img ${at} src="${p.url}" alt="${esc(alt)}">`;
 function slotPhotos(slotId){return [...photos.values()].filter(p=>p.slot===slotId).sort((a,b)=>a.taken-b.taken)}
 // saves one photo into a box; returns its id, or null if it failed
-async function addOne(f,t,taken){
+async function addOne(f,t,taken,raw){   // raw: a USB camera picture, kept as it is unless it is over 2400 px
   try{
-    const {blob,w,h}=await shrink(f);
+    const r=/^video\//.test(f.type)?{blob:new Blob([f],{type:f.type.split(';')[0]}),w:0,h:0}:await shrink(f),{w,h}=r,blob=raw&&Math.max(w,h)<2400?f:r.blob;
     const p={id:uid(),insp:t.insp,slot:t.slot,blob,w,h,taken:taken||Date.now()};
     await tx('photos','readwrite',s=>s.put(p));
     if(view.id===t.insp)photos.set(p.id,{...p,url:URL.createObjectURL(blob)});
@@ -440,7 +452,7 @@ $('#sortin').addEventListener('change',e=>{startSort([...e.target.files]);e.targ
 
 /* ---------- full-screen photo viewer: every photo of the inspection, in checklist order ---------- */
 const vw=$('#vw'),vpic=$('#vpic');let vList=[],vI=0;
-function viewList(){const d=insps.get(view.id);return d?d.slots.flatMap(s=>slotPhotos(s.id).map((p,i,a)=>({p,s,n:i+1,of:a.length}))):[]}
+function viewList(){const d=insps.get(view.id);return d?d.slots.flatMap(s=>slotPhotos(s.id).filter(p=>!isVid(p)).map((p,i,a)=>({p,s,n:i+1,of:a.length}))):[]}
 function openViewer(photoId){
   vList=viewList();if(!vList.length)return toast('No photos yet.');
   vI=Math.max(0,vList.findIndex(x=>x.p.id===photoId));vw.hidden=false;document.body.classList.add('vopen');showV();
@@ -471,14 +483,34 @@ vpic.addEventListener('touchend',e=>{if(tx0===null)return;const dx=e.changedTouc
 addEventListener('keydown',e=>{if(vw.hidden)return;if(e.key==='ArrowRight')stepV(1);else if(e.key==='ArrowLeft')stepV(-1);else if(e.key==='Escape'){e.stopImmediatePropagation();closeViewer()}},true);
 function shoot(slotId,lib){
   target={insp:view.id,slot:slotId};
-  const i=lib?$('#lib'):$('#cam');i.value='';i.click();
+  const usb=isComps(insps.get(view.id).slots.find(s=>s.id===slotId));
+  if(usb&&!lib)return openUsb();
+  const i=lib?$('#lib'):$('#cam');if(lib)i.accept=usb?'image/*,video/*':'image/*';i.value='';i.click();
+}
+
+/* ---------- USB camera: the USB Camera app (usb-camera folder) opened on top of this one; its shots go in the Comps box ---------- */
+function shootComps(){
+  const d=insps.get(view.id);let s=d.slots.find(isComps);
+  if(!s){s=addSlot('Comparables','Comps');s.usb=true}
+  s.na=false;saveInsp(view.id);shoot(s.id);
+}
+function openUsb(){
+  const t={...target},box=$('#usbv');
+  window.inspUsb={   // the camera page calls these
+    where:insps.get(t.insp).address,
+    count:()=>slotPhotos(t.slot).length,
+    save:blob=>addOne(blob,t,0,true),   // null if it could not be saved
+    done(){box.hidden=true;box.innerHTML='';delete window.inspUsb;document.body.style.overflow='';refresh()}
+  };
+  box.innerHTML='<iframe src="usb-camera/index.html?in=1" allow="camera" title="USB camera"></iframe>';
+  box.hidden=false;document.body.style.overflow='hidden';
 }
 
 $('#cam').addEventListener('change',e=>addFiles([...e.target.files],target));
 $('#lib').addEventListener('change',e=>addFiles([...e.target.files],target));
 
 /* ---------- inspections ---------- */
-function defaultSlots(type,units){const out=[];for(const [sec,labels] of plan(type,units))for(const l of labels)out.push({id:uid(),sec,label:l});return out}
+function defaultSlots(type,units){const out=[];for(const [sec,labels] of plan(type,units))for(const l of labels)out.push({id:uid(),sec,label:l,...(l==='Comps'?{usb:true}:{})});return out}
 function newInspection(address,order,type,units){
   const id=uid();insps.set(id,{id,address,order,type,...(type==='multi'?{units}:{}),created:Date.now(),slots:defaultSlots(type,units),exported:0});
   saveInsp(id);go({name:'insp',id});
@@ -534,8 +566,8 @@ async function renderHome(){
   try{const e=await navigator.storage?.estimate?.();if(e&&$('#store'))$('#store').textContent=`Photos on this iPad use ${mb(e.usage||0)}. Export each inspection when you're done, then delete it to free space.`}catch{}
 }
 
-// comps are shot outside the app; a comp box from before version 12 stays only if it holds a photo
-const liveSlots=d=>d.slots.filter(s=>s.sec!=='Comparables'||slotPhotos(s.id).length);
+// comps go in the one Comps box; a numbered comp box from before version 12 stays only if it holds a photo
+const liveSlots=d=>d.slots.filter(s=>s.sec!=='Comparables'||isComps(s)||slotPhotos(s.id).length);
 function counts(d){
   let need=0,done=0;
   for(const s of liveSlots(d)){if(s.na||(s.sec==='Other'&&!isAttic(s)))continue;need++;if(slotPhotos(s.id).length)done++}
@@ -554,7 +586,7 @@ const evalSel=(id,k,lab,opts,val,off)=>`<label class="f">${lab}<select data-ev="
 // the room's own inspection photo (tap for full screen), or a button to take it
 function evalPic(s,name){
   const ps=slotPhotos(s.id);
-  return `<div class="evl"><div class="evpic">${ps.length?`<img src="${ps[0].url}" data-view="${esc(ps[0].id)}" alt="${esc(name)}">${ps.length>1?`<span>1 of ${ps.length}</span>`:''}`:`<button data-evshoot="${esc(s.id)}">${ICON}Take photo</button>`}</div>${ps.length?`<button class="btn ghost small" data-evshoot="${esc(s.id)}">+ Add photo</button>`:''}</div>`;
+  return `<div class="evl"><div class="evpic">${ps.length?`${pic(ps[0],isVid(ps[0])?'':`data-view="${esc(ps[0].id)}"`,name,true)}${ps.length>1?`<span>1 of ${ps.length}</span>`:''}`:`<button data-evshoot="${esc(s.id)}">${ICON}Take photo</button>`}</div>${ps.length?`<button class="btn ghost small" data-evshoot="${esc(s.id)}">+ Add photo</button>`:''}</div>`;
 }
 function setEval(el){
   const d=insps.get(view.id),k=el.dataset.ev;
@@ -642,6 +674,7 @@ function renderInsp(){
       <button class="btn ghost small" data-act="ptype">Type: ${esc(typeName(d))}</button>
       <button class="btn ghost small" data-act="extra">${ICON.replace(/40/g,'22')} Extra photo</button>
       <button class="btn ghost small" data-act="sort">Sort photos</button>
+      <button class="btn ghost small" data-act="usb">${ICON.replace(/40/g,'22')} USB camera</button>
       <button class="btn small" data-act="export">Export zip</button>
       <button class="btn ghost small" id="evbtn" data-act="eval">${evalLabel(d)}</button>
       <button class="btn ghost small" id="flbtn" data-act="floor">${floorLabel(d)}</button>
@@ -649,13 +682,13 @@ function renderInsp(){
     </div>
   </div></div>
   ${secs}
-  <p class="wrap foot">Tap Sort photos to put photos from your library in their boxes. Tap a box to see its photos, add more, mark it N/A or rename it; an empty box opens the iPad camera. Photos are shrunk to 2400 px and kept on this iPad until you export them.</p>`;
+  <p class="wrap foot">Tap Sort photos to put photos from your library in their boxes. Tap a box to see its photos, add more, mark it N/A or rename it; an empty box opens the iPad camera. USB camera saves its photos and videos in the Comps box. Photos are shrunk to 2400 px and kept on this iPad until you export them.</p>`;
   if(!srt.hidden)renderSort();   // a box was added from the sort screen
 }
 function tile(s){
   const ps=slotPhotos(s.id),first=ps[0];
   return `<button class="tile${ps.length?' has':''}${s.na?' na':''}" data-slot="${esc(s.id)}">
-    ${first?`<img class="ph" src="${first.url}" alt="" loading="lazy">`:`<span class="ic">${s.na?'N/A':ICON}</span>`}
+    ${first?`${pic(first,'class="ph"')}`:`<span class="ic">${s.na?'N/A':ICON}</span>`}
     ${ps.length?`<span class="bd">✓ ${ps.length>1?ps.length:''}</span>`:''}
     <span class="lb">${esc(s.label)}</span></button>`;
 }
@@ -672,7 +705,7 @@ function renderSheet(){
     const s=d.slots.find(x=>x.id===arg);if(!s)return closeSheet();
     const ps=slotPhotos(s.id);
     sheet.innerHTML=`${head(esc(s.label))}
-    ${ps.length?`<div class="shots">${ps.map((p,i)=>`<div class="shot"><img src="${p.url}" data-view="${esc(p.id)}" alt="${esc(s.label)} photo ${i+1}"><div class="row"><span>${i+1} of ${ps.length} · ${new Date(p.taken).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</span><button class="btn ghost small" data-move="${esc(p.id)}">Move</button><button class="del" data-del="${esc(p.id)}">Delete photo</button></div></div>`).join('')}</div>`:`<p class="note" style="margin:0 0 14px">No photo yet.</p>`}
+    ${ps.length?`<div class="shots">${ps.map((p,i)=>`<div class="shot">${pic(p,isVid(p)?'':`data-view="${esc(p.id)}"`,s.label+(isVid(p)?' video ':' photo ')+(i+1),true)}<div class="row"><span>${i+1} of ${ps.length} · ${new Date(p.taken).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</span><button class="btn ghost small" data-move="${esc(p.id)}">Move</button><button class="del" data-del="${esc(p.id)}">Delete photo</button></div></div>`).join('')}</div>`:`<p class="note" style="margin:0 0 14px">No photo yet.</p>`}
     <div class="acts">
       <button class="btn" data-act="shoot">${ps.length?'Add another':'Take photo'}</button>
       <button class="btn ghost" data-act="pick">From photo library</button>
@@ -716,7 +749,7 @@ function renderSheet(){
   }else if(kind==='move'){
     const p=photos.get(arg);if(!p)return closeSheet();
     sheet.innerHTML=`${head('Move photo')}
-    <img src="${p.url}" alt="Photo to move" style="width:100%;max-height:40vh;object-fit:contain;background:#000;border-radius:12px;display:block;margin-bottom:14px">
+    <${isVid(p)?'video controls playsinline':'img'} src="${p.url}" alt="Photo to move" style="width:100%;max-height:40vh;object-fit:contain;background:#000;border-radius:12px;display:block;margin-bottom:14px">${isVid(p)?'</video>':''}
     <label class="f" style="margin-bottom:14px">Move to<select id="m-to"><option value="">Choose a box…</option>${secsOf(d).map(sec=>{const ss=liveSlots(d).filter(s=>s.sec===sec&&s.id!==p.slot);return ss.length?`<optgroup label="${esc(sec)}">${ss.map(s=>`<option value="${esc(s.id)}">${esc(boxName(d,s))}</option>`).join('')}</optgroup>`:''}).join('')}</select></label>
     <div class="acts"><button class="btn" data-act="move-go">Move</button><button class="btn ghost" data-act="close">Cancel</button></div>`;
   }else if(kind==='info'){
@@ -728,8 +761,9 @@ function renderSheet(){
   }else if(kind==='export'){
     const fs=exportFiles,m=arg.mail;
     sheet.innerHTML=`${head(m?'Email photos':'Full-size zip')}
+    ${fs&&arg.vids?`<p class="warn" style="margin:0 0 14px">${arg.vids} video${arg.vids==1?' is':'s are'} too big for email and not included. Use <b>Save full-size zip instead</b> to get ${arg.vids==1?'it':'them'}.</p>`:''}
     ${fs?`${fs.length>1?`<p class="big">Email has a size limit, so this is split into <b>${fs.length} emails</b>. Send each one.</p>`:''}
-      ${fs.map((x,i)=>`<div class="ev"><p class="big" style="margin-bottom:10px"><b>${esc(x.file.name)}</b><br>${x.count} photo${x.count==1?'':'s'} · ${mb(x.file.size)}${x.sent?' · ✓ Shared':''}</p><button class="btn ${x.sent?'ghost':'go'}" style="width:100%" data-share="${i}">${m?(fs.length>1?`Email part ${i+1}`:'Email zip'):'Save or share zip'}</button></div>`).join('')}
+      ${fs.map((x,i)=>`<div class="ev"><p class="big" style="margin-bottom:10px"><b>${esc(x.file.name)}</b><br>${x.count} ${m?'photo':'file'}${x.count==1?'':'s'} · ${mb(x.file.size)}${x.sent?' · ✓ Shared':''}</p><button class="btn ${x.sent?'ghost':'go'}" style="width:100%" data-share="${i}">${m?(fs.length>1?`Email part ${i+1}`:'Email zip'):'Save or share zip'}</button></div>`).join('')}
       <p class="note">${m?'Tap <b>Mail</b> in the list that opens, then type the address and send. Wait for each email to finish sending before you close Mail. Photos in the email are 1600 px; the full-size ones stay in the app.':'Pick <b>Save to Files</b> (OneDrive or Google Drive folders work there). This one is usually too big for email. Let it finish uploading before you open it on your PC.'}</p>
       <div class="acts" style="margin-top:14px"><button class="btn ghost" data-act="${m?'export-full':'export'}">${m?'Save full-size zip instead':'Email instead'}</button></div>`
     :`<p class="big">Packing ${arg.n||0} of ${arg.count} photos…</p>`}`;
@@ -749,7 +783,7 @@ async function buildZip(entries,onStep){   // entries: [{name, blob, date}]
     h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);
     h.setUint16(10,t,true);h.setUint16(12,d,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);
     h.setUint16(26,name.length,true);h.setUint16(28,0,true);
-    parts.push(h,name,data);
+    parts.push(h,name,/^video\//.test(e.blob.type)?e.blob:data);   // a video is not held in memory
     const c=new DataView(new ArrayBuffer(46));
     c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);
     c.setUint16(12,t,true);c.setUint16(14,d,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);
@@ -773,13 +807,15 @@ const MAIL_MAX=17e6;   // an attachment grows by a third in the mail; Yahoo and 
 async function startExport(mail){
   const d=insps.get(view.id);
   const entries=[],used=new Set();
+  const vids=mail?[...photos.values()].filter(isVid).length:0;   // videos are too big for email
+  if(vids&&vids===photos.size)return startExport(false);
   for(const s of d.slots){
     const ps=slotPhotos(s.id);
-    ps.forEach((p,i)=>{const base=clean(s.label)+(ps.length>1?` (${i+1})`:'');let f=base+'.jpg',k=2;while(used.has(f.toLowerCase()))f=`${base} (${k++}).jpg`;used.add(f.toLowerCase());entries.push({name:f,blob:p.blob,date:new Date(p.taken)})});
+    ps.forEach((p,i)=>{if(mail&&isVid(p))return;const x=extOf(p),base=clean(s.label)+(ps.length>1?` (${i+1})`:'');let f=base+x,k=2;while(used.has(f.toLowerCase()))f=`${base} (${k++})${x}`;used.add(f.toLowerCase());entries.push({name:f,blob:p.blob,date:new Date(p.taken)})});
   }
   const notes=[...(typeOf(d)==='sfr'?[]:['Property type: '+typeName(d)]),...(d.viewImpact?['View - Impact to Value/Marketability: '+d.viewImpact]:[]),...evalNotes(d),...floorNotes(d)];
   if(!entries.length&&!notes.length)return toast('No photos yet.');
-  const count=entries.length,run={count,n:0,mail};
+  const count=entries.length,run={count,n:0,mail,vids};
   exportFiles=null;openSheet('export',run);
   const on=()=>sheetSlot?.arg===run;   // closed, or started again
   try{
@@ -811,7 +847,8 @@ async function shareExport(i){
     if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});
     else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
     x.sent=true;
-    if(exportFiles.every(y=>y.sent)){d.exported=Date.now();saveInsp(view.id);toast('Open the zip on your PC before you delete this inspection.')}
+    if(exportFiles.every(y=>y.sent)&&sheetSlot?.arg?.vids)toast('The videos are not in the email. Save the full-size zip too.');
+    else if(exportFiles.every(y=>y.sent)){d.exported=Date.now();saveInsp(view.id);toast('Open the zip on your PC before you delete this inspection.')}
     if(sheetSlot?.kind==='export')renderSheet();
   }catch(e){if(e?.name!=='AbortError')toast('Could not share the zip.')}
 }
@@ -901,6 +938,7 @@ document.addEventListener('click',async e=>{
     case 'export':return startExport(true);
     case 'export-full':return startExport(false);
     case 'viewall':return openViewer();
+    case 'usb':return shootComps();
     case 'sort':{const i=$('#sortin');i.value='';return i.click()}
     case 'eval':return openSheet('eval');
     case 'floor':return openSheet('floor');
