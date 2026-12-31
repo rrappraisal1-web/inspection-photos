@@ -10,22 +10,22 @@ html,body{margin:0;height:100%;background:#0d1210;color:#f1f5f2;font:17px/1.4 -a
 button,select,input{font:inherit;color:inherit}
 #app{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .bar{display:flex;gap:10px;align-items:center;padding:10px 14px;background:#18211d;flex-wrap:wrap}
-.bar select,.bar input{background:#26332d;border:1px solid #3d4f46;border-radius:10px;min-height:46px;padding:0 12px;min-width:0}
-#cam{flex:1 1 220px}#name{flex:1 1 170px}
-.b{background:#26332d;border:1px solid #3d4f46;border-radius:10px;min-height:46px;padding:0 16px;font-weight:600;white-space:nowrap}
+.bar select,.bar input{background:#26332d;border:1px solid #3d4f46;border-radius:14px;min-height:66px;padding:0 14px;min-width:0;font-size:20px}
+#cam{flex:1 1 200px}#name{flex:1 1 220px}
+.b{background:#26332d;border:1px solid #3d4f46;border-radius:14px;min-height:66px;padding:0 24px;font-weight:600;font-size:21px;white-space:nowrap}
 .b:active{background:#3a4d44}.b.on{background:#1f7a4d;border-color:#2c9c65}
 .b:disabled{opacity:.4}
 #stage{flex:1;position:relative;overflow:hidden;background:#000;min-height:0}
 #v{position:absolute;left:50%;top:50%;object-fit:contain;transform-origin:center}
 #msg{position:absolute;inset:0;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;text-align:center;padding:24px;background:#0d1210}
 #msg h1{font-size:26px;margin:0}#msg p{margin:0;max-width:34em;color:#c3cfc8}
-#msg .b{background:#1f7a4d;border-color:#2c9c65;min-height:54px;padding:0 28px;font-size:19px}
+#msg .b{background:#1f7a4d;border-color:#2c9c65;min-height:84px;padding:0 60px;font-size:27px}#ver{font-size:14px!important;color:#8fa097!important}
 #info{position:absolute;left:12px;top:12px;background:#000a;padding:5px 11px;border-radius:8px;font-size:15px}
 #rec{position:absolute;right:12px;top:12px;background:#b3261e;padding:5px 12px;border-radius:8px;font-weight:700;font-variant-numeric:tabular-nums}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
 #toast{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:#000c;padding:10px 18px;border-radius:10px;max-width:90%;text-align:center}
-.foot{justify-content:center}#shot{background:#fff;color:#0d1210;border-color:#fff;min-width:150px;min-height:58px;font-size:20px}
-#zoomw{display:flex;align-items:center;gap:8px}#zoom{width:130px;accent-color:#2c9c65}
+.foot{justify-content:center}#shot{background:#fff;color:#0d1210;border-color:#fff;min-width:240px;min-height:92px;font-size:27px;border-radius:20px}.foot .b:not(#shot){min-height:78px}#name{min-height:78px!important}
+#zoomw{display:flex;align-items:center;gap:12px;font-size:20px;flex:1 1 230px}#zoom{flex:1;min-width:130px;height:44px;-webkit-appearance:none;appearance:none;background:none}#zoom::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:#3d4f46}#zoom::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;margin-top:-14px;border-radius:50%;background:#fff}
 #full .bar,.full .bar{background:#18211dcc}.full .top{display:none}
 #gal{position:fixed;inset:0;background:#0d1210;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);z-index:5}
 #grid{flex:1;overflow:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;align-content:start}
@@ -33,15 +33,15 @@ button,select,input{font:inherit;color:inherit}
 .it.sel{border-color:#2c9c65}.it img,.it video{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#000}.it span{display:block;padding:7px 10px;font-size:15px;overflow-wrap:anywhere}
 .it.sel:after{content:"\2713";position:absolute;right:8px;top:8px;background:#1f7a4d;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700}
 #gmsg{padding:0 16px 10px;color:#c3cfc8;font-size:15px}.sp{flex:1}
-</style></head><body>
+@media(orientation:portrait){#name{flex-basis:100%}.foot .b{flex:1 1 auto;padding:0 14px}}</style></head><body>
 <div id="app"><div class="bar top">
 <select id="cam" aria-label="Camera"></select><select id="res" aria-label="Picture size"><option value="1920x1080">1080p</option><option value="3840x2160">4K</option><option value="1280x720">720p</option></select>
-<button class="b" id="rot">Rotate</button><button class="b" id="mir">Mirror</button><button class="b" id="lines">Grid</button>
+<button class="b" id="rot">Rotate</button><button class="b" id="mir">Mirror</button><button class="b" id="lines">Grid</button><button class="b on" id="sharp" aria-pressed="true">Sharpest: On</button>
 <label id="zoomw">Zoom <input type="range" id="zoom" min="1" max="4" step="0.1" value="1"></label></div>
 <div id="stage"><video id="v" playsinline muted autoplay></video>
 <svg id="gl" hidden style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" viewBox="0 0 3 3" preserveAspectRatio="none"><path d="M1 0V3M2 0V3M0 1H3M0 2H3" stroke="#fff9" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
 <div id="info" hidden></div><div id="rec" hidden></div><div id="flash"></div>
-<div id="msg"><h1 id="mh">USB Camera</h1><p id="mp">Plug the camera into the iPad, then tap Start. Tap Allow when asked to use the camera.</p><button class="b" id="start">Start</button></div>
+<div id="msg"><h1 id="mh">USB Camera</h1><p id="mp">Plug the camera into the iPad, then tap Start. Tap Allow when asked to use the camera.</p><button class="b" id="start">Start</button><p id="ver">Version 2</p></div>
 <div id="toast" role="status" hidden></div></div>
 <div class="bar foot"><input id="name" placeholder="Photo name, like Attic" aria-label="Photo name" autocomplete="off"><button class="b" id="shot" disabled>Take photo</button>
 <button class="b" id="vid" disabled>Record</button><button class="b" id="big">Big view</button><button class="b" id="open">Photos (0)</button></div></div>
@@ -89,13 +89,30 @@ function layout(){const b=$('stage').getBoundingClientRect(),side=rot%180!==0;v.
  v.style.transform=`translate(-50%,-50%) scale(${zoom}) rotate(${rot}deg) scaleX(${mir?-1:1})`;
  if(stream&&v.videoWidth){$('info').hidden=false;$('info').textContent=`${v.videoWidth} x ${v.videoHeight}`}}
 v.addEventListener('resize',layout);v.addEventListener('loadedmetadata',layout);addEventListener('resize',layout);
-function shoot(){const W=v.videoWidth,H=v.videoHeight;if(!W)return;const side=rot%180!==0,ow=side?H:W,oh=side?W:H,c=document.createElement('canvas');
- c.width=Math.round(ow/zoom);c.height=Math.round(oh/zoom);const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(rot*Math.PI/180);x.scale(mir?-1:1,1);x.drawImage(v,-W/2,-H/2);
+/* Sharpest: watch the picture for about a second and keep the frame with the most fine detail */
+let sharp=store.get('sharp','1')==='1',busy=false;
+function detail(x,w,h){const d=x.getImageData(0,0,w,h).data,g=new Float32Array(w*h);for(let i=0;i<g.length;i++)g[i]=.3*d[i*4]+.59*d[i*4+1]+.11*d[i*4+2];
+ let n=0,a=0,b=0;for(let y=1;y<h-1;y++)for(let i=y*w+1;i<(y+1)*w-1;i++){const l=4*g[i]-g[i-1]-g[i+1]-g[i-w]-g[i+w];n++;a+=l;b+=l*l}return b/n-(a/n)**2}
+async function shoot(){if(busy||!v.videoWidth)return;if(!sharp){snap(v);return}
+ busy=true;const W=v.videoWidth,H=v.videoHeight,k=document.createElement('canvas'),w=640,h=Math.round(w*H/W);k.width=w;k.height=h;const x=k.getContext('2d',{willReadFrequently:true}),best=document.createElement('canvas');best.width=W;best.height=H;const bx=best.getContext('2d');
+ let top=-1,seen=0;const end=performance.now()+1200;$('shot').textContent='Hold still\u2026';$('shot').disabled=true;
+ try{while(performance.now()<end&&stream&&v.videoWidth===W){x.drawImage(v,0,0,w,h);const s=detail(x,w,h);seen++;if(s>top){top=s;bx.drawImage(v,0,0,W,H)}await new Promise(r=>setTimeout(r,45))}
+  window._burst={seen,top};if(top>=0)snap(best);}catch(e){snap(v)}finally{busy=false;$('shot').textContent='Take photo';$('shot').disabled=!stream}}
+function snap(src){const W=src.videoWidth||src.width,H=src.videoHeight||src.height;if(!W)return;const side=rot%180!==0,ow=side?H:W,oh=side?W:H,c=document.createElement('canvas');
+ c.width=Math.round(ow/zoom);c.height=Math.round(oh/zoom);const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(rot*Math.PI/180);x.scale(mir?-1:1,1);x.drawImage(src,-W/2,-H/2);
  $('flash').style.opacity=.8;setTimeout(()=>$('flash').style.opacity=0,60);c.toBlob(b=>b?keep(b,'jpg'):toast('That photo did not work. Try again.'),'image/jpeg',.92)}
+/* A lost piece inside an MP4 makes players stop there. Walk the file's sections; where one runs past the next, correct its size. */
+function mendMp4(u){const d=new DataView(u.buffer,u.byteOffset,u.byteLength),name=p=>String.fromCharCode(u[p+4],u[p+5],u[p+6],u[p+7]),known=/^(ftyp|styp|moov|moof|mdat|free|skip|sidx|mfra|wide|uuid)$/;let p=0,fixed=0;
+ while(p+8<=u.length){if(!known.test(name(p)))return -1;let n=d.getUint32(p);if(n===1)n=d.getUint32(p+8)*4294967296+d.getUint32(p+12);else if(n===0)n=u.length-p;
+  const e=p+n;if(n>=8&&(e===u.length||(e+8<=u.length&&known.test(name(e))))){p=e;continue}
+  if(name(p)!=='mdat'||d.getUint32(p)<8)return -1;let q=p+8;for(;q+8<=u.length;q++)if(u[q+4]===109&&u[q+5]===111&&u[q+6]===111&&u[q+7]===102&&d.getUint32(q)<65536&&String.fromCharCode(...u.subarray(q+12,q+16))==='mfhd')break;
+  if(q+8>u.length)q=u.length;d.setUint32(p,q-p);fixed++;p=q}return fixed}
+async function finishVideo(b,type){const mp4=type.includes('mp4');let f=0;if(mp4&&b.size<4e8)try{const u=new Uint8Array(await b.arrayBuffer());f=mendMp4(u);if(f>0)b=new Blob([u],{type})}catch(e){}
+ await keep(b,mp4?'mp4':'webm');if(f)toast(f>0?'A small part of that video was lost, but the rest will play. Watch it before you leave.':'That video may be damaged. Watch it before you leave.',7000)}
 function record(){if(recd){recd.stop();return}const type=['video/mp4','video/webm'].find(t=>window.MediaRecorder?.isTypeSupported(t));if(!type){toast('This iPad cannot record video here.');return}
  const parts=[],r=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:8e6});recd=r;r.ondataavailable=e=>e.data.size&&parts.push(e.data);
- r.onstop=()=>{recd=null;clearInterval(tick);$('rec').hidden=true;$('vid').textContent='Record';$('vid').classList.remove('on');if(parts.length)keep(new Blob(parts,{type}),type.includes('mp4')?'mp4':'webm')};
- r.start(1000);t0=Date.now();$('rec').hidden=false;$('vid').textContent='Stop';$('vid').classList.add('on');const f=()=>{const s=Math.floor((Date.now()-t0)/1000);$('rec').textContent=`REC ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};f();tick=setInterval(f,500);
+ r.onstop=()=>{recd=null;clearInterval(tick);$('rec').hidden=true;$('vid').textContent='Record';$('vid').classList.remove('on');if(parts.length)finishVideo(new Blob(parts,{type}),type)};
+ r.start();t0=Date.now();$('rec').hidden=false;$('vid').textContent='Stop';$('vid').classList.add('on');const f=()=>{const s=Math.floor((Date.now()-t0)/1000);$('rec').textContent=`REC ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};f();tick=setInterval(f,500);
  if(rot||mir||zoom>1)toast('Video records the camera\u2019s full picture, without rotate, mirror or zoom.',4000)}
 /* ---- saved list */
 let urls=[];function gallery(){urls.forEach(URL.revokeObjectURL);urls=[];const g=$('grid');g.textContent='';for(const i of [...items].reverse()){const b=document.createElement('button'),u=URL.createObjectURL(i.blob);urls.push(u);b.className='it'+(sel.has(i.id)?' sel':'');
@@ -111,7 +128,7 @@ $('open').onclick=()=>{sel.clear();$('gal').hidden=false;gallery()};$('close').o
 $('start').onclick=()=>start(wantId);$('cam').onchange=e=>e.target.value&&start(e.target.value);$('res').onchange=()=>{store.set('res',$('res').value);if(stream)start(wantId)};
 $('rot').onclick=()=>{rot=(rot+90)%360;store.set('rot',rot);layout()};$('mir').onclick=()=>{mir=!mir;$('mir').classList.toggle('on',mir);store.set('mir',+mir);layout()};
 $('lines').onclick=()=>{const h=$('gl').hasAttribute('hidden');h?$('gl').removeAttribute('hidden'):$('gl').setAttribute('hidden','');$('lines').classList.toggle('on',h)};$('zoom').oninput=e=>{zoom=+e.target.value;layout()};
-$('shot').onclick=shoot;$('vid').onclick=record;$('big').onclick=()=>{const f=document.body.classList.toggle('full');$('big').textContent=f?'Show controls':'Big view';layout()};
+$('shot').onclick=shoot;const shs=()=>{$('sharp').textContent='Sharpest: '+(sharp?'On':'Off');$('sharp').classList.toggle('on',sharp);$('sharp').setAttribute('aria-pressed',sharp)};shs();$('sharp').onclick=()=>{sharp=!sharp;store.set('sharp',+sharp);shs();toast(sharp?'Each photo takes about a second and keeps the sharpest picture.':'Photos are taken right away.',3200)};$('vid').onclick=record;$('big').onclick=()=>{const f=document.body.classList.toggle('full');$('big').textContent=f?'Show controls':'Big view';layout()};
 rot=+store.get('rot',0)||0;mir=store.get('mir','0')==='1';$('mir').classList.toggle('on',mir);const sr=store.get('res','1920x1080');if([...$('res').options].some(o=>o.value===sr))$('res').value=sr;$('cam').add(new Option('Camera',''));
 dbdo('readonly',s=>s.getAll()).then(r=>{if(Array.isArray(r)){items=[...r,...items];count()}});navigator.storage?.persist?.();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
