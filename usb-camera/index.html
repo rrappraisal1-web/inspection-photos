@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="USB Camera">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><title>USB Camera</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#0d1210;color:#f1f5f2;font:17px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif;overflow:hidden;touch-action:manipulation}
+button,select,input{font:inherit;color:inherit}
+#app{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.bar{display:flex;gap:10px;align-items:center;padding:10px 14px;background:#18211d;flex-wrap:wrap}
+.bar select,.bar input{background:#26332d;border:1px solid #3d4f46;border-radius:10px;min-height:46px;padding:0 12px;min-width:0}
+#cam{flex:1 1 220px}#name{flex:1 1 170px}
+.b{background:#26332d;border:1px solid #3d4f46;border-radius:10px;min-height:46px;padding:0 16px;font-weight:600;white-space:nowrap}
+.b:active{background:#3a4d44}.b.on{background:#1f7a4d;border-color:#2c9c65}
+.b:disabled{opacity:.4}
+#stage{flex:1;position:relative;overflow:hidden;background:#000;min-height:0}
+#v{position:absolute;left:50%;top:50%;object-fit:contain;transform-origin:center}
+#msg{position:absolute;inset:0;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;text-align:center;padding:24px;background:#0d1210}
+#msg h1{font-size:26px;margin:0}#msg p{margin:0;max-width:34em;color:#c3cfc8}
+#msg .b{background:#1f7a4d;border-color:#2c9c65;min-height:54px;padding:0 28px;font-size:19px}
+#info{position:absolute;left:12px;top:12px;background:#000a;padding:5px 11px;border-radius:8px;font-size:15px}
+#rec{position:absolute;right:12px;top:12px;background:#b3261e;padding:5px 12px;border-radius:8px;font-weight:700;font-variant-numeric:tabular-nums}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+#toast{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:#000c;padding:10px 18px;border-radius:10px;max-width:90%;text-align:center}
+.foot{justify-content:center}#shot{background:#fff;color:#0d1210;border-color:#fff;min-width:150px;min-height:58px;font-size:20px}
+#zoomw{display:flex;align-items:center;gap:8px}#zoom{width:130px;accent-color:#2c9c65}
+#full .bar,.full .bar{background:#18211dcc}.full .top{display:none}
+#gal{position:fixed;inset:0;background:#0d1210;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);z-index:5}
+#grid{flex:1;overflow:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;align-content:start}
+.it{position:relative;border:3px solid transparent;border-radius:12px;overflow:hidden;background:#18211d;padding:0;text-align:left}
+.it.sel{border-color:#2c9c65}.it img,.it video{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#000}.it span{display:block;padding:7px 10px;font-size:15px;overflow-wrap:anywhere}
+.it.sel:after{content:"\2713";position:absolute;right:8px;top:8px;background:#1f7a4d;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700}
+#gmsg{padding:0 16px 10px;color:#c3cfc8;font-size:15px}.sp{flex:1}
+</style></head><body>
+<div id="app"><div class="bar top">
+<select id="cam" aria-label="Camera"></select><select id="res" aria-label="Picture size"><option value="1920x1080">1080p</option><option value="3840x2160">4K</option><option value="1280x720">720p</option></select>
+<button class="b" id="rot">Rotate</button><button class="b" id="mir">Mirror</button><button class="b" id="lines">Grid</button>
+<label id="zoomw">Zoom <input type="range" id="zoom" min="1" max="4" step="0.1" value="1"></label></div>
+<div id="stage"><video id="v" playsinline muted autoplay></video>
+<svg id="gl" hidden style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" viewBox="0 0 3 3" preserveAspectRatio="none"><path d="M1 0V3M2 0V3M0 1H3M0 2H3" stroke="#fff9" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
+<div id="info" hidden></div><div id="rec" hidden></div><div id="flash"></div>
+<div id="msg"><h1 id="mh">USB Camera</h1><p id="mp">Plug the camera into the iPad, then tap Start. Tap Allow when asked to use the camera.</p><button class="b" id="start">Start</button></div>
+<div id="toast" role="status" hidden></div></div>
+<div class="bar foot"><input id="name" placeholder="Photo name, like Attic" aria-label="Photo name" autocomplete="off"><button class="b" id="shot" disabled>Take photo</button>
+<button class="b" id="vid" disabled>Record</button><button class="b" id="big">Big view</button><button class="b" id="open">Photos (0)</button></div></div>
+<div id="gal" hidden><div class="bar"><button class="b" id="close">Back to camera</button><span class="sp"></span><button class="b" id="all">Select all</button><button class="b on" id="save">Save</button><button class="b" id="del">Delete</button></div>
+<div id="gmsg">Tap the ones you want. Save opens the share screen, where you can choose Save to Photos, Mail or Files.</div><div id="grid"></div></div>
+<script>
+const $=i=>document.getElementById(i),v=$('v');let stream=null,rot=0,mir=false,zoom=1,recd=null,t0=0,tick=0,items=[],sel=new Set(),wantId='',starting=false,started=false,armed=0,toastT=0,lock=null;
+const store={get(k,d){try{return localStorage.getItem('uc_'+k)??d}catch(e){return d}},set(k,x){try{localStorage.setItem('uc_'+k,x)}catch(e){}}};
+const BUILTIN=/front|back|rear|ultra|telephoto|facetime|desk view|dual|triple|true ?depth/i;
+const external=d=>d.label&&!BUILTIN.test(d.label);
+function toast(s,ms=2600){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,ms)}
+function say(h,p,b){$('mh').textContent=h;$('mp').textContent=p;$('start').textContent=b||'Try again';$('msg').hidden=false;$('info').hidden=true;$('shot').disabled=$('vid').disabled=true}
+/* ---- saved photos stay in the browser until deleted */
+const dbp=new Promise(r=>{try{const q=indexedDB.open('usbcam',1);q.onupgradeneeded=()=>q.result.createObjectStore('p',{keyPath:'id'});q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+async function dbdo(mode,f){const db=await dbp;if(!db)return null;return new Promise(r=>{try{const t=db.transaction('p',mode),q=f(t.objectStore('p'));t.oncomplete=()=>r(q&&q.result!==undefined?q.result:true);t.onerror=t.onabort=()=>r(null)}catch(e){r(null)}})}
+async function keep(blob,ext){const base=($('name').value.trim()||'USB photo').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'USB photo';
+ const n=items.filter(i=>i.base===base).reduce((m,i)=>Math.max(m,i.n),0)+1,it={id:Date.now()+Math.random(),base,n,ext,type:blob.type,blob};
+ const ok=await dbdo('readwrite',s=>s.put(it));items.push(it);count();toast((ext==='jpg'?'Photo':'Video')+' taken: '+title(it)+(ok?'':'. Save it now: this iPad would not store it.'),ok?1800:6000)}
+const title=i=>`${i.base} (${i.n})`;const count=()=>$('open').textContent=`Photos (${items.length})`;
+/* ---- camera */
+async function start(id){if(starting)return;starting=true;started=true;try{
+ if(!navigator.mediaDevices?.getUserMedia){say('Camera not available','Open this page in Safari from its web address. It cannot use the camera when opened as a file.');return}
+ stop();const [w,h]=$('res').value.split('x').map(Number),size={width:{ideal:w},height:{ideal:h}};
+ let s=null,list=await navigator.mediaDevices.enumerateDevices();
+ if(!list.some(d=>d.kind==='videoinput'&&d.label)){s=await navigator.mediaDevices.getUserMedia({video:true});list=await navigator.mediaDevices.enumerateDevices()}
+ const cams=list.filter(d=>d.kind==='videoinput'),pick=cams.find(d=>d.deviceId===id)||cams.find(external);
+ fill(cams,pick);
+ if(!pick){s?.getTracks().forEach(t=>t.stop());say('No USB camera found','Check the cable, and use the iPad\u2019s USB-C port. Unplug the camera and plug it back in. You can also pick a built-in camera from the list above.');return}
+ s?.getTracks().forEach(t=>t.stop());
+ stream=await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:pick.deviceId},...size},audio:false});
+ wantId=pick.deviceId;const tr=stream.getVideoTracks()[0];
+ tr.addEventListener('ended',()=>{if(stream&&stream.getVideoTracks()[0]===tr)lost()});
+ v.srcObject=stream;await v.play().catch(()=>{});$('msg').hidden=true;$('shot').disabled=$('vid').disabled=false;layout();
+ try{lock=await navigator.wakeLock?.request('screen')}catch(e){}
+}catch(e){const n=e.name;say(n==='NotAllowedError'?'Camera is blocked':'The camera did not start',n==='NotAllowedError'?'Go to iPad Settings > Apps > Safari > Camera and choose Ask or Allow. Then come back and tap Try again.':n==='NotReadableError'||n==='AbortError'?'Another app may be using it. Close other camera apps, unplug the camera, plug it back in and try again.':'Unplug the camera, plug it back in and try again. ('+(n||e)+')')}
+finally{starting=false}}
+function fill(cams,pick){const c=$('cam');c.textContent='';if(!pick)c.add(new Option('Choose a camera',''));cams.forEach((d,i)=>c.add(new Option((d.label||'Camera '+(i+1))+(external(d)?' (USB)':''),d.deviceId)));c.value=pick?.deviceId||''}
+function stop(){if(recd)recd.stop();const s=stream;stream=null;s?.getTracks().forEach(t=>t.stop());v.srcObject=null}
+function lost(){stop();say('Camera unplugged','Plug it back in. The picture comes back by itself.')}
+navigator.mediaDevices?.addEventListener?.('devicechange',async()=>{if(!started||starting)return;const cams=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+ if(stream){if(!cams.some(d=>d.deviceId===wantId))lost();else fill(cams,cams.find(d=>d.deviceId===wantId))}else if(cams.some(external))setTimeout(()=>{if(!stream)start()},700)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&started&&stream&&stream.getVideoTracks()[0].readyState==='ended')start(wantId)});
+/* ---- picture */
+function layout(){const b=$('stage').getBoundingClientRect(),side=rot%180!==0;v.style.width=(side?b.height:b.width)+'px';v.style.height=(side?b.width:b.height)+'px';
+ v.style.transform=`translate(-50%,-50%) scale(${zoom}) rotate(${rot}deg) scaleX(${mir?-1:1})`;
+ if(stream&&v.videoWidth){$('info').hidden=false;$('info').textContent=`${v.videoWidth} x ${v.videoHeight}`}}
+v.addEventListener('resize',layout);v.addEventListener('loadedmetadata',layout);addEventListener('resize',layout);
+function shoot(){const W=v.videoWidth,H=v.videoHeight;if(!W)return;const side=rot%180!==0,ow=side?H:W,oh=side?W:H,c=document.createElement('canvas');
+ c.width=Math.round(ow/zoom);c.height=Math.round(oh/zoom);const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(rot*Math.PI/180);x.scale(mir?-1:1,1);x.drawImage(v,-W/2,-H/2);
+ $('flash').style.opacity=.8;setTimeout(()=>$('flash').style.opacity=0,60);c.toBlob(b=>b?keep(b,'jpg'):toast('That photo did not work. Try again.'),'image/jpeg',.92)}
+function record(){if(recd){recd.stop();return}const type=['video/mp4','video/webm'].find(t=>window.MediaRecorder?.isTypeSupported(t));if(!type){toast('This iPad cannot record video here.');return}
+ const parts=[],r=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:8e6});recd=r;r.ondataavailable=e=>e.data.size&&parts.push(e.data);
+ r.onstop=()=>{recd=null;clearInterval(tick);$('rec').hidden=true;$('vid').textContent='Record';$('vid').classList.remove('on');if(parts.length)keep(new Blob(parts,{type}),type.includes('mp4')?'mp4':'webm')};
+ r.start(1000);t0=Date.now();$('rec').hidden=false;$('vid').textContent='Stop';$('vid').classList.add('on');const f=()=>{const s=Math.floor((Date.now()-t0)/1000);$('rec').textContent=`REC ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};f();tick=setInterval(f,500);
+ if(rot||mir||zoom>1)toast('Video records the camera\u2019s full picture, without rotate, mirror or zoom.',4000)}
+/* ---- saved list */
+let urls=[];function gallery(){urls.forEach(URL.revokeObjectURL);urls=[];const g=$('grid');g.textContent='';for(const i of [...items].reverse()){const b=document.createElement('button'),u=URL.createObjectURL(i.blob);urls.push(u);b.className='it'+(sel.has(i.id)?' sel':'');
+ const m=document.createElement(i.ext==='jpg'?'img':'video');m.src=u;if(i.ext!=='jpg'){m.muted=true;m.playsInline=true;m.preload='metadata'}const s=document.createElement('span');s.textContent=title(i)+(i.ext==='jpg'?'':' video');b.setAttribute('aria-label',s.textContent);b.append(m,s);
+ b.onclick=()=>{sel.has(i.id)?sel.delete(i.id):sel.add(i.id);b.classList.toggle('sel');btns()};g.append(b)}if(!items.length)g.textContent='No photos yet.';btns()}
+function btns(){armed=0;$('save').disabled=$('del').disabled=!sel.size;$('save').textContent=sel.size?`Save ${sel.size}`:'Save';$('del').textContent='Delete';$('all').textContent=items.length&&sel.size===items.length?'Select none':'Select all';$('all').disabled=!items.length}
+$('save').onclick=async()=>{const fs=items.filter(i=>sel.has(i.id)).map(i=>new File([i.blob],`${title(i)}.${i.ext}`,{type:i.type}));
+ if(navigator.canShare?.({files:fs})){try{await navigator.share({files:fs});$('gmsg').textContent='Shared. Your copies stay here until you delete them.'}catch(e){if(e.name!=='AbortError')$('gmsg').textContent='The share screen did not open. Try fewer at a time.'}return}
+ for(const f of fs){const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),9000);await new Promise(r=>setTimeout(r,350))}$('gmsg').textContent='Downloaded.'};
+$('del').onclick=async()=>{if(!armed){armed=1;$('del').textContent=`Tap again to delete ${sel.size}`;return}const ids=[...sel];await dbdo('readwrite',s=>{ids.forEach(i=>s.delete(i))});items=items.filter(i=>!sel.has(i.id));sel.clear();count();gallery()};
+$('all').onclick=()=>{sel=sel.size===items.length?new Set():new Set(items.map(i=>i.id));gallery()};
+$('open').onclick=()=>{sel.clear();$('gal').hidden=false;gallery()};$('close').onclick=()=>$('gal').hidden=true;
+$('start').onclick=()=>start(wantId);$('cam').onchange=e=>e.target.value&&start(e.target.value);$('res').onchange=()=>{store.set('res',$('res').value);if(stream)start(wantId)};
+$('rot').onclick=()=>{rot=(rot+90)%360;store.set('rot',rot);layout()};$('mir').onclick=()=>{mir=!mir;$('mir').classList.toggle('on',mir);store.set('mir',+mir);layout()};
+$('lines').onclick=()=>{const h=$('gl').hasAttribute('hidden');h?$('gl').removeAttribute('hidden'):$('gl').setAttribute('hidden','');$('lines').classList.toggle('on',h)};$('zoom').oninput=e=>{zoom=+e.target.value;layout()};
+$('shot').onclick=shoot;$('vid').onclick=record;$('big').onclick=()=>{const f=document.body.classList.toggle('full');$('big').textContent=f?'Show controls':'Big view';layout()};
+rot=+store.get('rot',0)||0;mir=store.get('mir','0')==='1';$('mir').classList.toggle('on',mir);const sr=store.get('res','1920x1080');if([...$('res').options].some(o=>o.value===sr))$('res').value=sr;$('cam').add(new Option('Camera',''));
+dbdo('readonly',s=>s.getAll()).then(r=>{if(Array.isArray(r)){items=[...r,...items];count()}});navigator.storage?.persist?.();
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
